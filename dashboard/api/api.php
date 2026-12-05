@@ -1,9 +1,82 @@
-
 <?php
-
 header('Content-Type: application/json; charset=utf-8');
 
 require_once 'config.php';
+
+// ===== HELPER DASHBOARD =====
+function jsonOut($d) { echo json_encode(['success' => true, 'data' => $d]); exit; }
+function jsonGagal($m, $c = 400) { http_response_code($c); echo json_encode(['success' => false, 'message' => $m]); exit; }
+function teksParam($k) { $v = isset($_GET[$k]) ? trim((string)$_GET[$k]) : ''; return ($v === '' || mb_strlen($v) > 60) ? null : $v; }
+function tahunParam() {
+    $t = filter_input(INPUT_GET, 'tahun', FILTER_VALIDATE_INT);
+    if (!$t || $t < 1900 || $t > 2100) jsonGagal('Tahun tidak valid.');
+    return $t;
+}
+function angka($v) { return $v === null ? null : (float)$v; }
+function jalankan(PDO $pdo, $sql, array $p) { $s = $pdo->prepare($sql); $s->execute($p); return $s->fetchAll(PDO::FETCH_ASSOC); }
+
+// Tahun terakhir yang bulannya belum penuh dianggap parsial
+function periodeData(PDO $pdo, $tahun) {
+    $r = jalankan($pdo, "SELECT MIN(d.bulan) AS b1, MAX(d.bulan) AS b2 FROM fact_produksi f
+        JOIN dim_tanggal d ON d.tanggal_key = f.tanggal_mulai_key WHERE d.tahun = :t", ['t' => $tahun])[0];
+    $mx = (int)$pdo->query("SELECT MAX(d.tahun) FROM fact_produksi f
+        JOIN dim_tanggal d ON d.tanggal_key = f.tanggal_mulai_key")->fetchColumn();
+    $b1 = (int)($r['b1'] ?: 1); $b2 = (int)($r['b2'] ?: 12);
+    return ['parsial' => ($tahun === $mx && $b2 < 12), 'bulan_awal' => $b1, 'bulan_akhir' => $b2];
+}
+// Alias wajib di query: d = dim_tanggal, p = dim_produk, l = dim_lokasi
+function saring(array $f, $pakaiLokasi = false) {
+    $w = ['d.tahun = :tahun']; $p = ['tahun' => $f['tahun']];
+    if (!empty($f['b1'])) { $w[] = 'd.bulan BETWEEN :b1 AND :b2'; $p['b1'] = $f['b1']; $p['b2'] = $f['b2']; }
+    if ($f['kategori'] !== null) { $w[] = 'p.kategori = :kategori'; $p['kategori'] = $f['kategori']; }
+    if ($pakaiLokasi && $f['lokasi'] !== null) { $w[] = 'l.nama_lokasi = :lokasi'; $p['lokasi'] = $f['lokasi']; }
+    return [implode(' AND ', $w), $p];
+}
+// [filter tahun ini, filter tahun lalu (bulan yang sama kalau parsial), periode]
+function konteks(PDO $pdo) {
+    $tahun = tahunParam(); $per = periodeData($pdo, $tahun);
+    $f = ['tahun' => $tahun, 'kategori' => teksParam('kategori'), 'lokasi' => teksParam('lokasi'), 'b1' => null, 'b2' => null];
+    $l = $f; $l['tahun'] = $tahun - 1;
+    if ($per['parsial']) { $l['b1'] = $per['bulan_awal']; $l['b2'] = $per['bulan_akhir']; }
+    return [$f, $l, $per];
+}
+function kpiProduksi(PDO $pdo, array $f) {
+    [$w, $p] = saring($f);
+    $r = jalankan($pdo, "SELECT COUNT(*) AS n, COALESCE(SUM(f.orderqty),0) AS total_order,
+            COALESCE(SUM(f.stockedqty),0) AS total_stok, COALESCE(SUM(f.scrappedqty),0) AS total_scrap,
+            AVG(f.lama_produksi_hari) AS rata_durasi
+        FROM fact_produksi f
+        JOIN dim_tanggal d ON d.tanggal_key = f.tanggal_mulai_key
+        JOIN dim_produk p ON p.produk_key = f.produk_key
+        WHERE $w", $p)[0];
+    if ((int)$r['n'] === 0) return null;
+    return ['total_order' => (int)$r['total_order'], 'total_stok' => (int)$r['total_stok'],
+            'total_scrap' => (int)$r['total_scrap'], 'rata_durasi' => angka($r['rata_durasi']) ?? 0];
+}
+function kpiScrap(PDO $pdo, array $f) {
+    [$w, $p] = saring($f);
+    $r = jalankan($pdo, "SELECT COUNT(*) AS n, COALESCE(SUM(f.scrappedqty),0) AS total_scrap,
+            COUNT(*) FILTER (WHERE f.scrappedqty > 0) AS wo_scrap
+        FROM fact_produksi f
+        JOIN dim_tanggal d ON d.tanggal_key = f.tanggal_mulai_key
+        JOIN dim_produk p ON p.produk_key = f.produk_key
+        WHERE $w", $p)[0];
+    if ((int)$r['n'] === 0) return null;
+    return ['total_scrap' => (int)$r['total_scrap'], 'wo_scrap' => (int)$r['wo_scrap']];
+}
+function kpiTahap(PDO $pdo, array $f) {
+    [$w, $p] = saring($f, true);
+    $r = jalankan($pdo, "SELECT COUNT(*) AS n, AVG(t.selisih_jadwal_hari) AS rata_selisih_jadwal,
+            COALESCE(SUM(t.biaya_rencana),0) AS biaya_rencana, COALESCE(SUM(t.biaya_aktual),0) AS biaya_aktual
+        FROM fact_produksi_tahap t
+        JOIN dim_tanggal d ON d.tanggal_key = t.tanggal_aktual_mulai_key
+        JOIN dim_produk p ON p.produk_key = t.produk_key
+        JOIN dim_lokasi l ON l.lokasi_key = t.lokasi_key
+        WHERE $w", $p)[0];
+    if ((int)$r['n'] === 0) return null;
+    return ['rata_selisih_jadwal' => angka($r['rata_selisih_jadwal']) ?? 0,
+            'biaya_rencana' => (float)$r['biaya_rencana'], 'biaya_aktual' => (float)$r['biaya_aktual']];
+}
 
 try {
 
@@ -23,6 +96,7 @@ try {
             FROM fact_produksi f
             JOIN dim_tanggal d
                 ON d.tanggal_key = f.tanggal_mulai_key
+            WHERE d.tahun > 0
             ORDER BY d.tahun
         ");
 
@@ -1091,6 +1165,143 @@ try {
         exit;
     }
 
+        // ===== ENDPOINT DASHBOARD =====
+    if ($q === 'kategori') {
+        $r = jalankan($pdo, "SELECT DISTINCT p.kategori FROM fact_produksi f
+            JOIN dim_produk p ON p.produk_key = f.produk_key WHERE p.produk_key > 0 ORDER BY 1", []);
+        jsonOut(array_column($r, 'kategori'));
+    }
+    if ($q === 'lokasi_daftar') {
+        $r = jalankan($pdo, "SELECT DISTINCT l.nama_lokasi FROM fact_produksi_tahap t
+            JOIN dim_lokasi l ON l.lokasi_key = t.lokasi_key WHERE l.lokasi_key > 0 ORDER BY 1", []);
+        jsonOut(array_column($r, 'nama_lokasi'));
+    }
+
+    // ---- Tab 1: Ringkasan ----
+    if ($q === 'kpi_ringkasan') {
+        [$f, $l, $per] = konteks($pdo);
+        $nol = ['total_order' => 0, 'total_stok' => 0, 'total_scrap' => 0, 'rata_durasi' => 0];
+        jsonOut(['periode' => $per, 'sekarang' => kpiProduksi($pdo, $f) ?? $nol, 'tahun_lalu' => kpiProduksi($pdo, $l)]);
+    }
+    if ($q === 'tren_bulan') {   // P1
+        [$f] = konteks($pdo); [$w, $p] = saring($f);
+        $r = jalankan($pdo, "SELECT d.bulan, SUM(f.orderqty) AS total_order, SUM(f.stockedqty) AS total_stok
+            FROM fact_produksi f
+            JOIN dim_tanggal d ON d.tanggal_key = f.tanggal_mulai_key
+            JOIN dim_produk p ON p.produk_key = f.produk_key
+            WHERE $w GROUP BY d.bulan ORDER BY d.bulan", $p);
+        jsonOut(array_map(fn($x) => ['bulan' => (int)$x['bulan'], 'total_order' => (int)$x['total_order'], 'total_stok' => (int)$x['total_stok']], $r));
+    }
+    if ($q === 'tren_kuartal') { // P5: semua tahun, hanya filter kategori
+        $kat = teksParam('kategori');
+        $w = 'd.tahun > 0'; $p = [];
+        if ($kat !== null) { $w .= ' AND p.kategori = :kategori'; $p['kategori'] = $kat; }
+        $r = jalankan($pdo, "SELECT d.tahun, d.kuartal, SUM(f.orderqty) AS total_order, SUM(f.scrappedqty) AS total_scrap
+            FROM fact_produksi f
+            JOIN dim_tanggal d ON d.tanggal_key = f.tanggal_mulai_key
+            JOIN dim_produk p ON p.produk_key = f.produk_key
+            WHERE $w GROUP BY d.tahun, d.kuartal ORDER BY d.tahun, d.kuartal", $p);
+        jsonOut(array_map(fn($x) => ['tahun' => (int)$x['tahun'], 'kuartal' => (int)$x['kuartal'],
+            'total_order' => (int)$x['total_order'], 'total_scrap' => (int)$x['total_scrap']], $r));
+    }
+    if ($q === 'durasi_kategori') { // P4: semua kategori tetap tampil, filter kategori diabaikan
+        [$f] = konteks($pdo); $f['kategori'] = null; [$w, $p] = saring($f);
+        $r = jalankan($pdo, "SELECT p.kategori, AVG(f.lama_produksi_hari) AS rata_durasi
+            FROM fact_produksi f
+            JOIN dim_tanggal d ON d.tanggal_key = f.tanggal_mulai_key
+            JOIN dim_produk p ON p.produk_key = f.produk_key
+            WHERE $w AND f.lama_produksi_hari IS NOT NULL
+            GROUP BY p.kategori ORDER BY rata_durasi DESC", $p);
+        jsonOut(array_map(fn($x) => ['kategori' => $x['kategori'], 'rata_durasi' => (float)$x['rata_durasi']], $r));
+    }
+
+    // ---- Tab 2: Analisis Scrap ----
+    if ($q === 'kpi_scrap') {
+        [$f, $l, $per] = konteks($pdo); [$w, $p] = saring($f);
+        $top = jalankan($pdo, "SELECT MAX(p.nama_produk) AS nama FROM fact_produksi f
+            JOIN dim_tanggal d ON d.tanggal_key = f.tanggal_mulai_key
+            JOIN dim_produk p ON p.produk_key = f.produk_key
+            WHERE $w AND f.scrappedqty > 0 GROUP BY p.produk_id ORDER BY SUM(f.scrappedqty) DESC LIMIT 1", $p);
+        $kini = kpiScrap($pdo, $f) ?? ['total_scrap' => 0, 'wo_scrap' => 0];
+        $kini['produk_top'] = $top ? $top[0]['nama'] : null;
+        jsonOut(['periode' => $per, 'sekarang' => $kini, 'tahun_lalu' => kpiScrap($pdo, $l)]);
+    }
+    if ($q === 'scrap_produk') {    // P2
+        [$f] = konteks($pdo); [$w, $p] = saring($f);
+        $r = jalankan($pdo, "SELECT MAX(p.nama_produk) AS nama_produk, SUM(f.scrappedqty) AS jumlah_scrap
+            FROM fact_produksi f
+            JOIN dim_tanggal d ON d.tanggal_key = f.tanggal_mulai_key
+            JOIN dim_produk p ON p.produk_key = f.produk_key
+            WHERE $w AND f.scrappedqty > 0
+            GROUP BY p.produk_id ORDER BY jumlah_scrap DESC LIMIT 10", $p);
+        jsonOut(array_map(fn($x) => ['nama_produk' => $x['nama_produk'], 'jumlah_scrap' => (int)$x['jumlah_scrap']], $r));
+    }
+    if ($q === 'scrap_alasan') {    // P3: tanpa key 0 dan -1
+        [$f] = konteks($pdo); [$w, $p] = saring($f);
+        $r = jalankan($pdo, "SELECT a.nama_alasan AS alasan, SUM(f.scrappedqty) AS jumlah_scrap
+            FROM fact_produksi f
+            JOIN dim_tanggal d ON d.tanggal_key = f.tanggal_mulai_key
+            JOIN dim_produk p ON p.produk_key = f.produk_key
+            JOIN dim_alasan_scrap a ON a.alasan_scrap_key = f.alasan_scrap_key
+            WHERE $w AND a.alasan_scrap_key > 0
+            GROUP BY a.nama_alasan ORDER BY jumlah_scrap DESC", $p);
+        jsonOut(array_map(fn($x) => ['alasan' => $x['alasan'], 'jumlah_scrap' => (int)$x['jumlah_scrap']], $r));
+    }
+    if ($q === 'scrap_alasan_produk') {  // P6: drill-down dari P3
+        [$f] = konteks($pdo); [$w, $p] = saring($f);
+        $alasan = teksParam('alasan');
+        if ($alasan === null) jsonGagal('Alasan scrap wajib diisi.');
+        $p['alasan'] = $alasan;
+        $r = jalankan($pdo, "WITH per AS (
+                SELECT p.produk_id, MAX(p.nama_produk) AS nama_produk, a.nama_alasan, SUM(f.scrappedqty) AS scrap
+                FROM fact_produksi f
+                JOIN dim_tanggal d ON d.tanggal_key = f.tanggal_mulai_key
+                JOIN dim_produk p ON p.produk_key = f.produk_key
+                JOIN dim_alasan_scrap a ON a.alasan_scrap_key = f.alasan_scrap_key
+                WHERE $w AND a.alasan_scrap_key > 0
+                GROUP BY p.produk_id, a.nama_alasan
+            ), rk AS (
+                SELECT per.*, SUM(scrap) OVER (PARTITION BY produk_id) AS total_produk,
+                       RANK() OVER (PARTITION BY produk_id ORDER BY scrap DESC) AS rnk
+                FROM per
+            )
+            SELECT nama_produk, scrap AS jumlah_scrap,
+                   ROUND(scrap * 100.0 / NULLIF(total_produk, 0), 2) AS porsi_persen,
+                   CASE WHEN rnk = 1 THEN 1 ELSE 0 END AS dominan
+            FROM rk WHERE nama_alasan = :alasan AND scrap > 0
+            ORDER BY scrap DESC LIMIT 10", $p);
+        jsonOut(array_map(fn($x) => ['nama_produk' => $x['nama_produk'], 'jumlah_scrap' => (int)$x['jumlah_scrap'],
+            'porsi_persen' => (float)$x['porsi_persen'], 'dominan' => (int)$x['dominan'] === 1], $r));
+    }
+
+    // ---- Tab 3: Tahapan Produksi (tahun = tahun tanggal aktual mulai) ----
+    if ($q === 'kpi_tahap') {
+        [$f, $l, $per] = konteks($pdo);
+        $nol = ['rata_selisih_jadwal' => 0, 'biaya_rencana' => 0, 'biaya_aktual' => 0];
+        jsonOut(['periode' => $per, 'sekarang' => kpiTahap($pdo, $f) ?? $nol, 'tahun_lalu' => kpiTahap($pdo, $l)]);
+    }
+    if ($q === 'lokasi_jadwal') {   // P7: semua lokasi tetap tampil, filter lokasi diabaikan
+        [$f] = konteks($pdo); [$w, $p] = saring($f);
+        $r = jalankan($pdo, "SELECT l.nama_lokasi, AVG(t.selisih_jadwal_hari) AS rata_selisih_jadwal
+            FROM fact_produksi_tahap t
+            JOIN dim_tanggal d ON d.tanggal_key = t.tanggal_aktual_mulai_key
+            JOIN dim_produk p ON p.produk_key = t.produk_key
+            JOIN dim_lokasi l ON l.lokasi_key = t.lokasi_key
+            WHERE $w AND l.lokasi_key > 0 AND t.selisih_jadwal_hari IS NOT NULL
+            GROUP BY l.nama_lokasi ORDER BY rata_selisih_jadwal DESC", $p);
+        jsonOut(array_map(fn($x) => ['nama_lokasi' => $x['nama_lokasi'], 'rata_selisih_jadwal' => (float)$x['rata_selisih_jadwal']], $r));
+    }
+    if ($q === 'lokasi_biaya') {    // P8
+        [$f] = konteks($pdo); [$w, $p] = saring($f);
+        $r = jalankan($pdo, "SELECT l.nama_lokasi, SUM(t.biaya_rencana) AS biaya_rencana, SUM(t.biaya_aktual) AS biaya_aktual
+            FROM fact_produksi_tahap t
+            JOIN dim_tanggal d ON d.tanggal_key = t.tanggal_aktual_mulai_key
+            JOIN dim_produk p ON p.produk_key = t.produk_key
+            JOIN dim_lokasi l ON l.lokasi_key = t.lokasi_key
+            WHERE $w AND l.lokasi_key > 0
+            GROUP BY l.nama_lokasi ORDER BY SUM(t.biaya_aktual - t.biaya_rencana) DESC", $p);
+        jsonOut(array_map(fn($x) => ['nama_lokasi' => $x['nama_lokasi'], 'biaya_rencana' => (float)$x['biaya_rencana'], 'biaya_aktual' => (float)$x['biaya_aktual']], $r));
+    }
 
     // ==========================================
     // JIKA PARAMETER TIDAK DIKENAL

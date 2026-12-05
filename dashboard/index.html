@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Produksi Adventure Works</title>
+<!-- Chart.js dari CDN, versi dikunci agar tampilan tidak berubah tiba-tiba -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+/* khusus laman dashboard */
+.kpi{border-top:3px solid var(--accent)}
+h1{color:var(--ink)}
+h1{font-size:22px;font-weight:750;margin:22px 0 12px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 12px;cursor:pointer;color:var(--muted);white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);font-weight:700;border-bottom-color:var(--accent)}
+.filt h3{margin-bottom:8px}
+.filt .row{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.filt label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.kpi .lbl{font-size:13px;color:var(--muted)}
+.kpi .val{font-size:26px;font-weight:750;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi .val.txt{font-size:17px;line-height:1.3;padding:5px 0}
+.kpi .dlt{font-size:13px;min-height:19px}.na{color:var(--muted)}
+.card .q{font-size:12px;color:var(--muted);margin:0 0 10px}
+.g21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.mb{margin-bottom:14px}
+section.tab[hidden]{display:none}
+@media (max-width:900px){.g21{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="appnav"></div>
+<main class="wrap">
+  <h1 id="judul">Dashboard Produksi Adventure Works — Ringkasan Produksi</h1>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-t="0" aria-selected="true">Ringkasan Produksi</button>
+    <button role="tab" data-t="1" aria-selected="false">Analisis Scrap</button>
+    <button role="tab" data-t="2" aria-selected="false">Tahapan Produksi</button>
+  </div>
+  <!-- Filter global: berlaku untuk semua visual -->
+  <div class="card filt mb">
+    <h3>Filter global</h3>
+    <div class="row">
+      <label>Tahun <select id="fTahun"></select></label>
+      <label>Kategori produk <select id="fKat"><option value="">Semua</option></select></label>
+      <label id="lblLok" hidden>Lokasi kerja <select id="fLokasi"><option value="">Semua</option></select></label>
+    </div>
+  </div>
+  <p class="small muted" id="catParsial" hidden></p>
+  <div class="err" id="err" hidden></div>
+
+  <!-- TAB 1: Ringkasan Produksi -->
+  <section class="tab" id="t0">
+    <div class="grid g3 mb">
+      <div class="card kpi"><div class="lbl">KPI: Total diproduksi (P1)</div><div class="val" id="k1">–</div><div class="dlt" id="d1"></div></div>
+      <div class="card kpi"><div class="lbl">KPI: Persentase scrap (P5)</div><div class="val" id="k2">–</div><div class="dlt" id="d2"></div></div>
+      <div class="card kpi"><div class="lbl">KPI: Rata-rata lama produksi (P4)</div><div class="val" id="k3">–</div><div class="dlt" id="d3"></div></div>
+    </div>
+    <div class="grid g21 mb">
+      <div class="card"><h3>Total diproduksi dan masuk stok per bulan</h3><p class="q">P1. Dua garis, bulan tertinggi diberi penanda. <b id="peak"></b></p><div class="chartbox"><canvas id="cBulan"></canvas></div></div>
+      <div class="card"><h3>Tren persentase scrap per kuartal</h3><p class="q">P5. Semua kuartal tersedia, tidak ikut filter tahun.</p><div class="chartbox"><canvas id="cKuartal"></canvas></div></div>
+    </div>
+    <div class="card"><h3>Rata-rata lama produksi per kategori produk</h3><p class="q">P4. Diurutkan dari terlama. Semua kategori tetap tampil.</p><div class="chartbox"><canvas id="cKat"></canvas></div></div>
+  </section>
+
+  <!-- TAB 2: Analisis Scrap -->
+  <section class="tab" id="t1" hidden>
+    <div class="grid g3 mb">
+      <div class="card kpi"><div class="lbl">KPI: Total unit scrap (P2)</div><div class="val" id="k4">–</div><div class="dlt" id="d4"></div></div>
+      <div class="card kpi"><div class="lbl">KPI: Work order ber-scrap (P3)</div><div class="val" id="k5">–</div><div class="dlt" id="d5"></div></div>
+      <div class="card kpi"><div class="lbl">KPI: Produk scrap terbanyak (P2)</div><div class="val txt" id="k6">–</div><div class="dlt"></div></div>
+    </div>
+    <div class="grid g2 mb">
+      <div class="card"><h3>10 produk dengan scrap terbanyak</h3><p class="q">P2.</p><div class="chartbox"><canvas id="cProd"></canvas></div></div>
+      <div class="card"><h3>Alasan scrap terbanyak</h3><p class="q">P3. Tanpa baris Tidak ada scrap. <b>Klik batang</b> untuk rincian P6, klik lagi untuk menutup.</p><div class="chartbox"><canvas id="cAlasan"></canvas></div></div>
+    </div>
+    <div class="card" id="boxRinci" hidden>
+      <h3 id="jdlRinci"></h3><p class="q">P6. Drill-down dari P3, mengikuti filter tahun dan kategori.</p>
+      <div class="tscroll" style="border:0"><table id="tRinci"></table></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: Tahapan Produksi -->
+  <section class="tab" id="t2" hidden>
+    <div class="grid g4 mb">
+      <div class="card kpi"><div class="lbl">KPI: Rata-rata keterlambatan (P7)</div><div class="val" id="k7">–</div><div class="dlt" id="d7"></div></div>
+      <div class="card kpi"><div class="lbl">KPI: Total biaya rencana (P8)</div><div class="val" id="k8">–</div><div class="dlt" id="d8"></div></div>
+      <div class="card kpi"><div class="lbl">KPI: Total biaya aktual (P8)</div><div class="val" id="k9">–</div><div class="dlt" id="d9"></div></div>
+      <div class="card kpi"><div class="lbl">KPI: Selisih biaya, aktual dikurangi rencana (P8)</div><div class="val" id="k10">–</div><div class="dlt" id="d10"></div></div>
+    </div>
+    <div class="card mb"><h3>Rata-rata keterlambatan per lokasi kerja</h3><p class="q">P7. Hari dari jadwal, positif berarti terlambat. Semua lokasi tetap tampil.</p><div class="chartbox"><canvas id="cJadwal"></canvas></div></div>
+    <div class="card"><h3>Biaya rencana vs aktual per lokasi</h3><p class="q">P8.</p><div class="chartbox"><canvas id="cBiaya"></canvas></div></div>
+  </section>
+
+  <footer class="foot">Sumber: data warehouse <code>dw_kelompok_8</code>. P1-P8 = nomor pertanyaan bisnis di Piagam Proyek. Work order tanpa tanggal (key -1) tidak ditampilkan. Penjelasan temuan ada di laman <a href="analysis.html">Analysis</a>.</footer>
+</main>
+
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+renderNav('dashboard');
+let selAlasan = '', pemb = '', dataAlasan = [];
+const NAMA_TAB = ['Ringkasan Produksi', 'Analisis Scrap', 'Tahapan Produksi'];
+const fBase = () => ({ tahun: fTahun.value, kategori: fKat.value });
+const fTahap = () => ({ ...fBase(), lokasi: fLokasi.value });
+const trunc = t => t.length > 18 ? t.slice(0, 17) + '…' : t;
+const pctScrap = o => o.total_order ? o.total_scrap / o.total_order : 0;   // sum/sum, bukan rata-rata persentase
+
+function bukaTab(i) {
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', +b.dataset.t === i));
+  document.querySelectorAll('section.tab').forEach((s, j) => s.hidden = j !== i);
+  judul.textContent = 'Dashboard Produksi Adventure Works — ' + NAMA_TAB[i];
+  lblLok.hidden = i !== 2;
+  Object.values(charts).forEach(c => c.resize());
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => bukaTab(+b.dataset.t));
+
+// Perubahan dibanding periode yang sama tahun lalu. buruk = true kalau kenaikan itu buruk.
+function delta(el, kini, lalu, jenis, buruk) {
+  const e = $(el);
+  if (kini == null || lalu == null) { e.className = 'dlt na'; e.textContent = 'Tidak ada pembanding tahun lalu'; return; }
+  const d = jenis === 'pp' ? (kini - lalu) * 100 : (lalu ? (kini - lalu) / Math.abs(lalu) * 100 : null);
+  if (d == null) { e.className = 'dlt na'; e.textContent = 'Tidak ada pembanding tahun lalu'; return; }
+  e.className = 'dlt ' + ((d >= 0) !== !!buruk ? 'up' : 'down');
+  e.textContent = (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + (jenis === 'pp' ? ' poin' : '%') + ' dari ' + pemb;
+}
+
+// Klik batang alasan scrap: tampilkan rincian P6, klik lagi untuk menutup
+function pilihAlasan(a) { selAlasan = selAlasan === a ? '' : a; warnaAlasan(); muatRinci().catch(e => tampilkanError(err, e)); }
+function warnaAlasan() {
+  const c = charts.cAlasan; if (!c) return;
+  c.data.datasets[0].backgroundColor = dataAlasan.map(r => !selAlasan || r.alasan === selAlasan ? WARNA[0] : 'rgba(124,140,248,.25)');
+  c.update();
+}
+async function muatRinci() {
+  boxRinci.hidden = !selAlasan;
+  if (!selAlasan) return;
+  const rows = await api('scrap_alasan_produk', { ...fBase(), alasan: selAlasan });
+  jdlRinci.textContent = `Alasan scrap dominan per produk: ${selAlasan} (${fTahun.value})`;
+  tRinci.innerHTML = '<tr><th>Produk</th><th class="n">Scrap alasan ini</th><th class="n">Porsi dari scrap produk</th><th>Dominan?</th></tr>' +
+    (rows.length ? rows.map(r => `<tr><td>${esc(r.nama_produk)}</td><td class="n">${fmt.bil(r.jumlah_scrap)}</td><td class="n">${fmt.dec(r.porsi_persen)}%</td><td>${r.dominan ? 'Ya' : 'Tidak'}</td></tr>`).join('')
+      : '<tr><td colspan="4" class="muted">Tidak ada data untuk filter ini.</td></tr>');
+}
+
+async function muat() {
+  try {
+    const [kr, tb, tk, dk, ks, sp, sa, kt, lj, lb] = await Promise.all([
+      api('kpi_ringkasan', fBase()), api('tren_bulan', fBase()), api('tren_kuartal', { kategori: fKat.value }),
+      api('durasi_kategori', fBase()), api('kpi_scrap', fBase()), api('scrap_produk', fBase()), api('scrap_alasan', fBase()),
+      api('kpi_tahap', fTahap()), api('lokasi_jadwal', fTahap()), api('lokasi_biaya', fTahap())]);
+    err.hidden = true;
+
+    // Tahun yang belum penuh: bandingkan dengan bulan yang sama tahun lalu
+    const pr = kr.periode, y = +fTahun.value;
+    pemb = pr.parsial ? `${BULAN[pr.bulan_awal - 1]}–${BULAN[pr.bulan_akhir - 1]} ${y - 1}` : String(y - 1);
+    catParsial.hidden = !pr.parsial;
+    if (pr.parsial) catParsial.textContent = `Data ${y} hanya berisi ${BULAN[pr.bulan_awal - 1]}–${BULAN[pr.bulan_akhir - 1]}. Perubahan dibandingkan dengan bulan yang sama tahun lalu, dan bulan tanpa data tidak digambar.`;
+
+    // ---- Tab 1 ----
+    const s = kr.sekarang, l = kr.tahun_lalu;
+    k1.textContent = fmt.bil(s.total_order);  delta('d1', s.total_order, l && l.total_order);
+    k2.textContent = fmt.pct(pctScrap(s));    delta('d2', pctScrap(s), l && pctScrap(l), 'pp', true);
+    k3.textContent = fmt.hari(s.rata_durasi); delta('d3', s.rata_durasi, l && l.rata_durasi, 'pct', true);
+
+    // 12 bulan penuh; bulan di luar periode = null (tidak ada data, bukan nol)
+    const ada = m => m >= pr.bulan_awal && m <= pr.bulan_akhir;
+    const nilai = (m, k) => { if (!ada(m)) return null; const r = tb.find(x => x.bulan === m); return r ? r[k] : 0; };
+    const ord = BULAN.map((_, i) => nilai(i + 1, 'total_order'));
+    const vals = ord.filter(v => v != null);
+    if (vals.length) {
+      const mx = Math.max(...vals), im = ord.indexOf(mx);
+      peak.textContent = `Tertinggi: ${BULAN[im]} (${fmt.bil(mx)} unit).`;
+      gambar('cBulan', 'line', { labels: BULAN, datasets: [
+        { label: 'Diproduksi', data: ord, borderColor: WARNA[0], backgroundColor: gradasi(WARNA[0]), fill: true, tension: 0, pointRadius: ord.map((_, i) => i === im ? 7 : 2), pointBackgroundColor: ord.map((_, i) => i === im ? WARNA[1] : WARNA[0]) },
+        { label: 'Masuk stok', data: BULAN.map((_, i) => nilai(i + 1, 'total_stok')), borderColor: WARNA[2], backgroundColor: gradasi(WARNA[2]), fill: true, tension: 0, pointRadius: 2, pointBackgroundColor: WARNA[2] }] },
+        { scales: { y: { beginAtZero: true } } });
+    }
+
+    gambar('cKuartal', 'line', { labels: tk.map(r => `${r.tahun} K${r.kuartal}`), datasets: [
+      { label: '% scrap', data: tk.map(r => r.total_order ? +(r.total_scrap / r.total_order * 100).toFixed(2) : null),
+        borderColor: WARNA[4], backgroundColor: WARNA[4], tension: 0, pointRadius: 3 }] },
+      { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => v + '%' } } } });
+
+    gambar('cKat', 'bar', { labels: dk.map(r => r.kategori), datasets: [{ label: 'Rata-rata lama produksi (hari)', data: dk.map(r => r.rata_durasi), backgroundColor: WARNA[0] }] },
+      { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } });
+
+    // ---- Tab 2 ----
+    const a = ks.sekarang, b = ks.tahun_lalu;
+    k4.textContent = fmt.bil(a.total_scrap); delta('d4', a.total_scrap, b && b.total_scrap, 'pct', true);
+    k5.textContent = fmt.bil(a.wo_scrap);    delta('d5', a.wo_scrap, b && b.wo_scrap, 'pct', true);
+    k6.textContent = fmt.teks(a.produk_top);
+
+    gambar('cProd', 'bar', { labels: sp.map(r => r.nama_produk), datasets: [{ label: 'Unit scrap', data: sp.map(r => r.jumlah_scrap), backgroundColor: WARNA[0] }] },
+      { indexAxis: 'y', plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true }, y: { ticks: { callback(v) { return trunc(this.getLabelForValue(v)); } } } } });
+
+    dataAlasan = sa;
+    gambar('cAlasan', 'bar', { labels: sa.map(r => r.alasan), datasets: [{ label: 'Unit scrap', data: sa.map(r => r.jumlah_scrap), backgroundColor: WARNA[0] }] },
+      { plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true }, x: { ticks: { callback(v) { return trunc(this.getLabelForValue(v)); } } } },
+        onClick: (e, el, ch) => { if (el.length) pilihAlasan(ch.data.labels[el[0].index]); },
+        onHover: (e, el) => { e.native.target.style.cursor = el.length ? 'pointer' : 'default'; } });
+    if (selAlasan && !sa.some(r => r.alasan === selAlasan)) selAlasan = '';
+    warnaAlasan();
+    await muatRinci();
+
+    // ---- Tab 3 ----
+    const t = kt.sekarang, u = kt.tahun_lalu, sel = t.biaya_aktual - t.biaya_rencana;
+    k7.textContent = fmt.hari(t.rata_selisih_jadwal); delta('d7', t.rata_selisih_jadwal, u && u.rata_selisih_jadwal, 'pct', true);
+    k8.textContent = fmt.usd(t.biaya_rencana);        delta('d8', t.biaya_rencana, u && u.biaya_rencana, 'pct', true);
+    k9.textContent = fmt.usd(t.biaya_aktual);         delta('d9', t.biaya_aktual, u && u.biaya_aktual, 'pct', true);
+    k10.textContent = fmt.usd(sel);                   delta('d10', sel, u && u.biaya_aktual - u.biaya_rencana, 'pct', true);
+
+    gambar('cJadwal', 'bar', { labels: lj.map(r => r.nama_lokasi), datasets: [{ label: 'Rata-rata selisih jadwal (hari)', data: lj.map(r => r.rata_selisih_jadwal), backgroundColor: WARNA[0] }] },
+      { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } });
+    gambar('cBiaya', 'bar', { labels: lb.map(r => r.nama_lokasi), datasets: [
+      { label: 'Biaya rencana', data: lb.map(r => r.biaya_rencana), backgroundColor: WARNA[0] },
+      { label: 'Biaya aktual', data: lb.map(r => r.biaya_aktual), backgroundColor: WARNA[1] }] },
+      { scales: { y: { beginAtZero: true } } });
+  } catch (e) { tampilkanError(err, e); }
+}
+
+async function awal() {
+  const [th, kat, lok] = await Promise.all([api('tahun'), api('kategori'), api('lokasi_daftar')]);
+  th.forEach(t => fTahun.add(new Option(t, t)));
+  kat.forEach(k => fKat.add(new Option(k, k)));
+  lok.forEach(k => fLokasi.add(new Option(k, k)));
+  fTahun.value = th[th.length - 1];
+  fTahun.onchange = () => { selAlasan = ''; muat(); };
+  fKat.onchange = fLokasi.onchange = muat;
+  muat();
+}
+awal().catch(e => tampilkanError(err, e));
+</script>
+</body>
+</html>
