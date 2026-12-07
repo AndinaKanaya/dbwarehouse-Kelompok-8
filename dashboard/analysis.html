@@ -5,8 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Manufacturing Performance Analysis</title>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
     <link rel="stylesheet" href="assets/app.css" />
     <style>
       main {
@@ -270,19 +269,6 @@
           grid-template-columns: 1fr;
         }
       }
-      @media (max-width: 700px) {
-        .kpi-grid {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-        .header {
-          flex-direction: column;
-          align-items: stretch;
-        }
-        main {
-          padding: 8px 16px 30px;
-        }
-      }
-      /* header, filter, dan tab tetap di atas */
       .topbar {
         position: sticky;
         top: 0;
@@ -292,26 +278,61 @@
         padding: 8px 28px 12px;
         border-bottom: 1px solid var(--line);
       }
-      .topbar .header {
-        margin: 8px 0 12px;
-      }
-      .topbar .status {
-        margin-bottom: 12px;
-      }
 
       @media (max-width: 700px) {
+        main {
+          padding: 8px 16px 30px;
+        }
+        .kpi-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
         .topbar {
           margin: -8px -16px 0;
           padding: 8px 16px 10px;
         }
-        .topbar .header {
+        .header {
+          flex-direction: column;
+          align-items: stretch;
           gap: 8px;
           margin: 4px 0 8px;
         }
-        .topbar .description,
-        .topbar .eyebrow {
+        .description,
+        .eyebrow {
           display: none;
         }
+      }
+      .olap-link {
+        display: inline-block;
+        margin-top: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .olap-link:hover {
+        text-decoration: underline;
+      }
+      .insight .olap-link {
+        margin-top: 10px;
+      }
+      .pq {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 1px 8px;
+        border-radius: 8px;
+        background: var(--primary-soft);
+        color: var(--primary);
+        font-size: 11px;
+        font-weight: 600;
+        vertical-align: middle;
+      }
+      [data-v] {
+        font-variant-numeric: tabular-nums;
+      }
+      .insight p [data-v] {
+        font-weight: 600;
+      }
+      .summary {
+        margin: 12px 0 0;
       }
     </style>
   </head>
@@ -325,63 +346,61 @@
         <nav aria-label="Laman">
           <a href="index.html">Dashboard</a>
           <a href="analysis.html" aria-current="page">Analysis</a>
-          <a href="olap.html" id="navOlap">OLAP View</a>
+          <a href="olap.html" id="navOlap">OLAP view</a>
         </nav>
       </div>
     </div>
-    <main>
-      <div class="header">
-        <div>
-          <div class="eyebrow">Business Intelligence / Analysis</div>
-          <h1>Manufacturing Performance</h1>
-          <p class="description">
-            Analisis kinerja produksi, kualitas hasil, penyebab scrap, dan
-            performa lokasi berdasarkan data warehouse.
-          </p>
-        </div>
 
-        <div class="filter">
-          <label for="yearFilter">Production Year</label>
-          <select id="yearFilter">
-            <option>Memuat tahun...</option>
-          </select>
+    <main>
+      <div class="topbar">
+        <div class="header">
+          <div>
+            <div class="eyebrow">Business Intelligence / Analysis</div>
+            <h1>Manufacturing Performance</h1>
+            <p class="description">
+              Analisis kinerja produksi, kualitas hasil, penyebab scrap, dan
+              performa lokasi berdasarkan data warehouse.
+            </p>
+          </div>
+          <div class="filter">
+            <label for="yearFilter">Production Year</label>
+            <select id="yearFilter">
+              <option>Memuat tahun...</option>
+            </select>
+          </div>
         </div>
+        <div id="status" class="status"></div>
+        <div class="tabs" id="tabs" role="tablist"></div>
       </div>
 
-      <div id="status" class="status"></div>
-
-      <!-- PRODUCTION OVERVIEW -->
-      <section class="section">
+      <!-- TAB 0: RINGKASAN -->
+      <section class="section" id="overview" data-tab="0">
         <div class="section-header">
-          <h2>Production Overview</h2>
+          <h2>Production Overview <span class="pq">P1</span></h2>
           <p>Ringkasan indikator produksi berdasarkan tahun terpilih.</p>
+          <a class="olap-link" data-olap="p1a" href="#">Lihat di OLAP view →</a>
         </div>
-
         <div class="kpi-grid">
           <div class="card">
             <div class="kpi-title">Total Work Order</div>
             <div class="kpi-value" id="workorder" data-v>—</div>
             <div class="kpi-note">Jumlah perintah kerja</div>
           </div>
-
           <div class="card">
             <div class="kpi-title">Total Order Quantity</div>
             <div class="kpi-value" id="order" data-v>—</div>
             <div class="kpi-note">Jumlah unit pesanan</div>
           </div>
-
           <div class="card">
             <div class="kpi-title">Total Stocked Quantity</div>
             <div class="kpi-value" id="stock" data-v>—</div>
             <div class="kpi-note">Jumlah unit yang distok</div>
           </div>
-
           <div class="card">
             <div class="kpi-title">Total Scrap Quantity</div>
             <div class="kpi-value" id="scrap" data-v>—</div>
             <div class="kpi-note">Jumlah unit scrap</div>
           </div>
-
           <div class="card">
             <div class="kpi-title">Average Duration</div>
             <div class="kpi-value" id="duration" data-v>—</div>
@@ -390,50 +409,60 @@
         </div>
       </section>
 
-      <!-- PRODUCTION TREND -->
-      <section class="section">
+      <!-- TAB 1: WAKTU -->
+      <section class="section" id="tren" data-tab="1">
         <div class="section-header">
-          <h2>01 / Production Trend</h2>
+          <h2>Waktu: Tren Produksi Bulanan <span class="pq">P1</span></h2>
           <p>Perbandingan jumlah order dan stok berdasarkan bulan.</p>
+          <a class="olap-link" data-olap="p1a" href="#">Lihat di OLAP view →</a>
         </div>
-
         <div class="card">
           <div class="panel-title">Monthly Production Volume</div>
           <div class="panel-description">Satuan: unit</div>
-
-          <div class="chart-container">
-            <canvas id="trendChart"></canvas>
-          </div>
-
-          <p id="trendSummary" class="description"></p>
+          <div class="chart-container"><canvas id="trendChart"></canvas></div>
+          <p id="trendSummary" class="description summary"></p>
         </div>
       </section>
 
-      <!-- PRODUCT PERFORMANCE -->
-      <section class="section">
+      <section class="section" id="kuartal" data-tab="1">
         <div class="section-header">
-          <h2>02 / Product Performance</h2>
-          <p>Produk dengan jumlah scrap tertinggi pada tahun terpilih.</p>
+          <h2>
+            Waktu: Persentase Scrap per Kuartal <span class="pq">P5</span>
+          </h2>
+          <p>
+            Total scrap dibagi total order. Semua kuartal tampil, tidak ikut
+            filter tahun.
+          </p>
+          <a class="olap-link" data-olap="p5" href="#">Lihat di OLAP view →</a>
         </div>
+        <div class="card">
+          <div class="chart-container"><canvas id="quarterChart"></canvas></div>
+          <p id="quarterSummary" class="description summary"></p>
+        </div>
+      </section>
 
+      <!-- TAB 2: PRODUK -->
+      <section class="section" id="produk" data-tab="2">
+        <div class="section-header">
+          <h2>Produk: Scrap Tertinggi <span class="pq">P2</span></h2>
+          <p>Produk dengan jumlah scrap tertinggi pada tahun terpilih.</p>
+          <a class="olap-link" data-olap="p2" href="#">Lihat di OLAP view →</a>
+        </div>
         <div class="grid-2">
           <div class="card">
             <div class="panel-title">Top Products by Scrap</div>
             <div class="panel-description">
               Sepuluh produk dengan scrap terbanyak.
             </div>
-
             <div class="chart-container chart-small">
               <canvas id="productChart"></canvas>
             </div>
           </div>
-
           <div class="card">
             <div class="panel-title">Product Ranking</div>
             <div class="panel-description">
               Peringkat berdasarkan jumlah scrap.
             </div>
-
             <div class="table-wrapper">
               <table>
                 <thead>
@@ -450,29 +479,43 @@
         </div>
       </section>
 
-      <!-- SCRAP ANALYSIS -->
-      <section class="section">
+      <section class="section" id="durasi" data-tab="2">
         <div class="section-header">
-          <h2>03 / Scrap Analysis</h2>
-          <p>Distribusi scrap berdasarkan alasan yang tercatat.</p>
+          <h2>Produk: Lama Produksi per Kategori <span class="pq">P4</span></h2>
+          <p>
+            Rata-rata lama produksi (hari) per kategori produk, hanya work order
+            yang sudah selesai.
+          </p>
+          <a class="olap-link" data-olap="p4" href="#">Lihat di OLAP view →</a>
         </div>
+        <div class="card">
+          <div class="chart-container chart-small">
+            <canvas id="durationChart"></canvas>
+          </div>
+          <p id="durationSummary" class="description summary"></p>
+        </div>
+      </section>
 
+      <!-- TAB 3: ALASAN SCRAP -->
+      <section class="section" id="alasan" data-tab="3">
+        <div class="section-header">
+          <h2>Alasan Scrap: Distribusi <span class="pq">P3</span></h2>
+          <p>Distribusi scrap berdasarkan alasan yang tercatat.</p>
+          <a class="olap-link" data-olap="p3" href="#">Lihat di OLAP view →</a>
+        </div>
         <div class="grid-2">
           <div class="card">
             <div class="panel-title">Scrap Reasons</div>
             <div class="panel-description">Jumlah scrap menurut alasan.</div>
-
             <div class="chart-container chart-small">
               <canvas id="scrapChart"></canvas>
             </div>
           </div>
-
           <div class="card">
             <div class="panel-title">Reason Ranking</div>
             <div class="panel-description">
               Alasan scrap dari yang terbanyak.
             </div>
-
             <div class="table-wrapper">
               <table>
                 <thead>
@@ -489,26 +532,48 @@
         </div>
       </section>
 
-      <!-- LOCATION PERFORMANCE -->
-      <section class="section">
+      <section class="section" id="dominan" data-tab="3">
         <div class="section-header">
-          <h2>04 / Location Performance</h2>
+          <h2>Alasan Scrap: Dominan per Produk <span class="pq">P6</span></h2>
           <p>
-            Analisis durasi, keterlambatan, dan biaya aktual pada lokasi
-            produksi.
+            Untuk alasan scrap terbanyak, produk mana saja yang paling
+            terdampak.
           </p>
+          <a class="olap-link" data-olap="p6" href="#">Lihat di OLAP view →</a>
         </div>
-
         <div class="card">
-          <div class="panel-title">Production Location Comparison</div>
-          <div class="panel-description">
-            Rata-rata selisih jadwal dalam hari.
+          <div class="panel-title" id="dominanTitle">Alasan dominan</div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Produk</th>
+                  <th>Scrap alasan ini</th>
+                  <th>Porsi dari scrap produk</th>
+                  <th>Dominan?</th>
+                </tr>
+              </thead>
+              <tbody id="dominanRows"></tbody>
+            </table>
           </div>
+          <p id="dominanSummary" class="description summary"></p>
+        </div>
+      </section>
 
+      <!-- TAB 4: LOKASI -->
+      <section class="section" id="lokasi" data-tab="4">
+        <div class="section-header">
+          <h2>Lokasi: Keterlambatan Jadwal <span class="pq">P7</span></h2>
+          <p>
+            Rata-rata selisih jadwal per lokasi kerja. Positif berarti
+            terlambat.
+          </p>
+          <a class="olap-link" data-olap="p7" href="#">Lihat di OLAP view →</a>
+        </div>
+        <div class="card">
           <div class="chart-container">
             <canvas id="locationChart"></canvas>
           </div>
-
           <div class="table-wrapper">
             <table>
               <thead>
@@ -526,101 +591,104 @@
         </div>
       </section>
 
-      <!-- KEY FINDINGS -->
-      <section class="section">
+      <section class="section" id="biaya" data-tab="4">
         <div class="section-header">
-          <h2>05 / Key Findings</h2>
-          <p>Temuan utama berdasarkan hasil analisis data warehouse.</p>
+          <h2>Lokasi: Biaya Rencana vs Aktual <span class="pq">P8</span></h2>
+          <p>
+            Selisih biaya = aktual dikurangi rencana. Positif berarti melebihi
+            rencana.
+          </p>
+          <a class="olap-link" data-olap="p8" href="#">Lihat di OLAP view →</a>
         </div>
-
-        <div class="insight-grid" id="findings">
-          <div class="card insight">
-            <p>Menunggu data analisis...</p>
-          </div>
+        <div class="card">
+          <div class="chart-container"><canvas id="costChart"></canvas></div>
+          <p id="costSummary" class="description summary"></p>
         </div>
       </section>
 
-      <!-- RECOMMENDATIONS -->
-      <section class="section">
+      <!-- TAB 5: TEMUAN & REKOMENDASI -->
+      <section class="section" id="temuan" data-tab="5">
+        <div class="section-header">
+          <h2>Key Findings</h2>
+          <p>
+            Temuan utama. Setiap temuan menaut ke query OLAP yang menghasilkan
+            angkanya.
+          </p>
+        </div>
+        <div class="insight-grid" id="findings">
+          <div class="card insight"><p>Menunggu data analisis...</p></div>
+        </div>
+      </section>
+
+      <section class="section" id="rekomendasi" data-tab="5">
         <div class="section-header">
           <h2>Recommendations</h2>
           <p>Rekomendasi berdasarkan pola data yang ditemukan.</p>
         </div>
-
         <div class="insight-grid" id="recommendations"></div>
       </section>
 
-      <!-- DATA EXPLORER -->
-      <section class="section">
+      <!-- TAB 6: DATA & CATATAN -->
+      <section class="section" id="explorer" data-tab="6">
         <div class="section-header">
           <h2>Data Explorer</h2>
           <p>Telusuri data detail produksi dan tahapan produksi.</p>
         </div>
-
         <div class="card">
           <div class="explorer-controls">
             <select id="explorerType">
               <option value="produksi">Data Produksi</option>
               <option value="tahap">Tahap Produksi</option>
             </select>
-
             <input
               type="search"
               id="searchInput"
               placeholder="Cari work order, produk, alasan, lokasi..."
             />
-
             <button id="searchBtn">Cari</button>
           </div>
-
           <div class="table-wrapper">
             <table>
               <thead id="explorerHead"></thead>
               <tbody id="explorerRows"></tbody>
             </table>
           </div>
-
           <div class="pagination">
             <span id="pageInfo">—</span>
-
             <div>
               <button class="secondary" id="prevBtn">Sebelumnya</button>
-
               <button class="secondary" id="nextBtn">Berikutnya</button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- DATA NOTES -->
-      <section class="section">
-        <div class="section-header">
-          <h2>Data Notes</h2>
-        </div>
-
+      <section class="section" id="catatan" data-tab="6">
+        <div class="section-header"><h2>Catatan Data</h2></div>
         <div class="notes">
           <strong>Catatan interpretasi data:</strong>
-
           <ul>
             <li>
-              Ringkasan produksi, tren, produk, dan alasan scrap menggunakan
-              tabel fact_produksi.
+              Ringkasan produksi, tren, produk, alasan scrap, dan durasi
+              menggunakan tabel fact_produksi.
             </li>
-
             <li>
-              Analisis lokasi menggunakan fact_produksi_tahap, sehingga cakupan
-              datanya berbeda dari KPI produksi.
+              Analisis lokasi dan biaya menggunakan fact_produksi_tahap, jadi
+              cakupannya berbeda dari KPI produksi.
             </li>
-
             <li>
-              Jumlah scrap merupakan kuantitas unit, bukan persentase scrap.
+              Jumlah scrap adalah kuantitas unit. Persentase scrap dihitung
+              total scrap dibagi total order, bukan rata-rata persentase.
             </li>
-
-            <li>Rata-rata selisih jadwal ditampilkan sesuai nilai dari API.</li>
-
             <li>
-              Periode analisis mengikuti tahun yang dipilih pada filter halaman.
+              Persentase scrap per kuartal menampilkan semua kuartal, tidak
+              mengikuti filter tahun.
             </li>
+            <li>
+              Selisih jadwal positif berarti terlambat. Selisih biaya positif
+              berarti biaya aktual melebihi rencana.
+            </li>
+            <li>Work order tanpa tanggal (key -1) tidak ditampilkan.</li>
           </ul>
         </div>
       </section>
@@ -628,30 +696,57 @@
 
     <footer>Manufacturing Intelligence · Data Warehouse Analysis</footer>
 
+    <script src="assets/config.js"></script>
     <script>
+      const CFG = window.APP || {};
       const API = "api/api.php";
+      const WARNA = [
+        "#7C8CF8",
+        "#F77FA0",
+        "#A67FD0",
+        "#4FC3E0",
+        "#E0527A",
+        "#4CC38A",
+        "#A9A6BC",
+      ];
+      const TABS = [
+        "Ringkasan",
+        "Waktu",
+        "Produk",
+        "Alasan Scrap",
+        "Lokasi",
+        "Temuan & Rekomendasi",
+        "Data & Catatan",
+      ];
+
+      // ID query di OLAP view. GANTI sesuai id asli dari tombol "Buka" di halaman OLAP.
+      const QUERY = {
+        p1a: "ID_P1A",
+        p1b: "ID_P1B",
+        p5: "ID_P5",
+        p2: "ID_P2",
+        p4: "ID_P4",
+        p3: "ID_P3",
+        p6: "ID_P6",
+        p7: "ID_P7",
+        p8: "ID_P8",
+      };
 
       let selectedYear = "";
       let currentPage = 0;
       const pageSize = 10;
       let totalData = 0;
-
-      let trendChart;
-      let productChart;
-      let scrapChart;
-      let locationChart;
+      const charts = {};
+      let S = {}; // hasil tiap bagian, dipakai untuk temuan dan rekomendasi
 
       const $ = (id) => document.getElementById(id);
 
+      // ---------- helper ----------
       function numberFormat(value, decimals = 0) {
-        if (value === null || value === undefined || value === "") {
-          return "—";
-        }
-
-        const number = Number(value);
-
-        return Number.isFinite(number)
-          ? number.toLocaleString("id-ID", {
+        if (value === null || value === undefined || value === "") return "—";
+        const n = Number(value);
+        return Number.isFinite(n)
+          ? n.toLocaleString("id-ID", {
               minimumFractionDigits: decimals,
               maximumFractionDigits: decimals,
             })
@@ -661,381 +756,542 @@
       function escapeHTML(value) {
         return String(value ?? "—").replace(
           /[&<>"']/g,
-          (char) =>
+          (c) =>
             ({
               "&": "&amp;",
               "<": "&lt;",
               ">": "&gt;",
               '"': "&quot;",
               "'": "&#39;",
-            })[char],
+            })[c],
         );
       }
 
+      // angka di narasi: nilai mentah di data-v, nilai tampil di teks
+      function v(value, decimals = 0, suffix = "") {
+        const n = Number(value);
+        return `<span data-v="${Number.isFinite(n) ? n : ""}">${numberFormat(value, decimals)}${suffix}</span>`;
+      }
+      function vUsd(value) {
+        const n = Number(value);
+        return `<span data-v="${Number.isFinite(n) ? n : ""}">$${numberFormat(n)}</span>`;
+      }
+      function setV(id, raw, text) {
+        const el = $(id);
+        el.textContent = text;
+        el.dataset.v = raw ?? "";
+      }
+      function setSummary(id, html, expect) {
+        const el = $(id);
+        el.innerHTML = html;
+        if (expect) el.dataset.expect = expect;
+        else delete el.dataset.expect;
+      }
+      const pickMax = (rows, key) =>
+        rows.length
+          ? rows.reduce((a, b) => (Number(b[key]) > Number(a[key]) ? b : a))
+          : null;
+
       async function fetchAPI(query, params = {}) {
         const url = new URL(API, window.location.href);
-
         url.searchParams.set("q", query);
-
-        Object.entries(params).forEach(([key, value]) => {
-          if (value !== null && value !== undefined && value !== "") {
-            url.searchParams.set(key, value);
-          }
+        Object.entries(params).forEach(([k, val]) => {
+          if (val !== null && val !== undefined && val !== "")
+            url.searchParams.set(k, val);
         });
-
         const response = await fetch(url);
         const result = await response.json();
-
         if (!response.ok || result.success === false) {
           throw new Error(result.message || "API gagal mengambil data.");
         }
-
         return result;
       }
 
       function showError(message) {
-        const status = $("status");
-        status.textContent = message;
-        status.style.display = "block";
+        const s = $("status");
+        s.textContent = message;
+        s.style.display = "block";
       }
-
       function clearError() {
         $("status").style.display = "none";
       }
 
-      function chartOptions(horizontal = false) {
+      function chartOptions(horizontal = false, legend = true) {
         return {
           responsive: true,
           maintainAspectRatio: false,
           indexAxis: horizontal ? "y" : "x",
-
-          plugins: {
-            legend: {
-              position: "bottom",
-            },
-          },
-
+          plugins: { legend: { display: legend, position: "bottom" } },
           scales: {
-            x: {
-              grid: { display: false },
-            },
-
-            y: {
-              grid: { color: "#edf0f3" },
-            },
+            x: { grid: { display: false }, beginAtZero: true },
+            y: { grid: { color: "#edf0f3" }, beginAtZero: true },
           },
         };
       }
+      function makeChart(key, canvas, type, data, options) {
+        if (charts[key]) charts[key].destroy();
+        charts[key] = new Chart($(canvas), { type, data, options });
+      }
 
-      function createChart(oldChart, canvas, type, data, options) {
-        if (oldChart) {
-          oldChart.destroy();
-        }
-
-        return new Chart($(canvas), {
-          type,
-          data,
-          options,
+      function setOlapLinks() {
+        const base = CFG.olap || "";
+        document.querySelectorAll("[data-olap]").forEach((a) => {
+          a.href =
+            base +
+            "view.jsp?query=" +
+            encodeURIComponent(QUERY[a.dataset.olap] || "");
         });
       }
 
-      // 1. LOAD KPI
+      // ---------- 1. KPI (P1) ----------
       async function loadKPI() {
-        const result = await fetchAPI("kpi", {
-          tahun: selectedYear,
-        });
-
-        const data = result.data;
-
-        $("workorder").textContent = numberFormat(data.total_work_order);
-
-        $("order").textContent = numberFormat(data.total_order);
-
-        $("stock").textContent = numberFormat(data.total_stok);
-
-        $("scrap").textContent = numberFormat(data.total_scrap);
-
-        $("duration").textContent = numberFormat(data.rata_durasi, 2) + " hari";
+        const d = (await fetchAPI("kpi", { tahun: selectedYear })).data;
+        S.kpi = d;
+        setV("workorder", d.total_work_order, numberFormat(d.total_work_order));
+        setV("order", d.total_order, numberFormat(d.total_order));
+        setV("stock", d.total_stok, numberFormat(d.total_stok));
+        setV("scrap", d.total_scrap, numberFormat(d.total_scrap));
+        setV(
+          "duration",
+          d.rata_durasi,
+          numberFormat(d.rata_durasi, 2) + " hari",
+        );
       }
 
-      // 2. PRODUCTION TREND
+      // ---------- 2. Tren bulanan (P1) ----------
       async function loadTrend() {
-        const result = await fetchAPI("tren", {
-          tahun: selectedYear,
-        });
-
-        const rows = result.data || [];
-
-        trendChart = createChart(
-          trendChart,
+        const rows =
+          (await fetchAPI("tren", { tahun: selectedYear })).data || [];
+        makeChart(
+          "trend",
           "trendChart",
           "line",
           {
-            labels: rows.map((item) => item.nama_bulan),
-
+            labels: rows.map((r) => r.nama_bulan),
             datasets: [
               {
                 label: "Order Quantity",
-                data: rows.map((item) => Number(item.total_order || 0)),
-                borderColor: "#3976a8",
-                backgroundColor: "rgba(57,118,168,.1)",
+                data: rows.map((r) => Number(r.total_order || 0)),
+                borderColor: WARNA[0],
+                backgroundColor: WARNA[0] + "22",
                 fill: true,
                 tension: 0.3,
               },
               {
                 label: "Stocked Quantity",
-                data: rows.map((item) => Number(item.total_stok || 0)),
-                borderColor: "#2b8a83",
+                data: rows.map((r) => Number(r.total_stok || 0)),
+                borderColor: WARNA[2],
                 tension: 0.3,
               },
             ],
           },
           chartOptions(),
         );
-
-        const highest = [...rows].sort(
-          (a, b) => Number(b.total_order) - Number(a.total_order),
-        )[0];
-
-        $("trendSummary").textContent = highest
-          ? `Bulan dengan order tertinggi adalah ${highest.nama_bulan}, sebanyak ${numberFormat(highest.total_order)} unit.`
-          : "Tidak terdapat data tren pada tahun ini.";
+        S.bulan = pickMax(rows, "total_order");
+        if (S.bulan) {
+          setSummary(
+            "trendSummary",
+            `Bulan dengan order tertinggi adalah ${escapeHTML(S.bulan.nama_bulan)}, sebanyak ${v(S.bulan.total_order)} unit.`,
+            "tertinggi",
+          );
+        } else {
+          setSummary(
+            "trendSummary",
+            "Tidak terdapat data tren pada tahun ini.",
+          );
+        }
       }
 
-      // 3. PRODUCT PERFORMANCE
+      // ---------- 3. Persentase scrap per kuartal (P5) ----------
+      async function loadQuarter() {
+        const raw = (await fetchAPI("tren_kuartal")).data || [];
+        const rows = raw.map((r) => ({
+          label: `${r.tahun} K${r.kuartal}`,
+          pct: Number(r.total_order)
+            ? (Number(r.total_scrap) / Number(r.total_order)) * 100
+            : 0,
+        }));
+        makeChart(
+          "quarter",
+          "quarterChart",
+          "line",
+          {
+            labels: rows.map((r) => r.label),
+            datasets: [
+              {
+                label: "% scrap",
+                data: rows.map((r) => +r.pct.toFixed(2)),
+                borderColor: WARNA[4],
+                backgroundColor: WARNA[4],
+                tension: 0,
+                pointRadius: 3,
+              },
+            ],
+          },
+          {
+            ...chartOptions(false, false),
+            scales: {
+              x: { grid: { display: false } },
+              y: {
+                beginAtZero: true,
+                grid: { color: "#edf0f3" },
+                ticks: { callback: (x) => x + "%" },
+              },
+            },
+          },
+        );
+        S.kuartal = pickMax(rows, "pct");
+        if (S.kuartal) {
+          setSummary(
+            "quarterSummary",
+            `Persentase scrap tertinggi terjadi pada ${escapeHTML(S.kuartal.label)}, yaitu ${v(S.kuartal.pct, 2, "%")} dari total order.`,
+            "tertinggi",
+          );
+        } else {
+          setSummary("quarterSummary", "Tidak terdapat data kuartal.");
+        }
+      }
+
+      // ---------- 4. Produk scrap tertinggi (P2) ----------
       async function loadProducts() {
-        const result = await fetchAPI("produk_top", {
-          tahun: selectedYear,
-        });
-
-        const rows = result.data || [];
-
-        productChart = createChart(
-          productChart,
+        const rows =
+          (await fetchAPI("produk_top", { tahun: selectedYear })).data || [];
+        makeChart(
+          "product",
           "productChart",
           "bar",
           {
-            labels: rows.map((item) => item.nama_produk),
-
+            labels: rows.map((r) => r.nama_produk),
             datasets: [
               {
                 label: "Jumlah Scrap",
-                data: rows.map((item) => Number(item.jumlah_scrap || 0)),
-                backgroundColor: "#c47b36",
+                data: rows.map((r) => Number(r.jumlah_scrap || 0)),
+                backgroundColor: WARNA[0],
                 borderRadius: 5,
               },
             ],
           },
-          chartOptions(true),
+          chartOptions(true, false),
         );
-
+        S.produk = pickMax(rows, "jumlah_scrap");
         $("productRows").innerHTML = rows.length
           ? rows
               .map(
-                (item, index) => `
-            <tr>
-                <td><span class="rank">${index + 1}</span></td>
-                <td>${escapeHTML(item.nama_produk)}</td>
-                <td class="number">${numberFormat(item.jumlah_scrap)}</td>
-            </tr>
-        `,
+                (r, i) =>
+                  `<tr><td><span class="rank">${i + 1}</span></td><td>${escapeHTML(r.nama_produk)}</td><td class="number">${numberFormat(r.jumlah_scrap)}</td></tr>`,
               )
               .join("")
           : '<tr><td colspan="3" class="empty">Tidak ada data produk.</td></tr>';
       }
 
-      // 4. SCRAP ANALYSIS
+      // ---------- 5. Durasi per kategori (P4) ----------
+      async function loadDuration() {
+        const rows = (
+          (await fetchAPI("durasi_kategori", { tahun: selectedYear })).data ||
+          []
+        )
+          .slice()
+          .sort((a, b) => Number(b.rata_durasi) - Number(a.rata_durasi));
+        makeChart(
+          "duration",
+          "durationChart",
+          "bar",
+          {
+            labels: rows.map((r) => r.kategori),
+            datasets: [
+              {
+                label: "Rata-rata lama produksi (hari)",
+                data: rows.map((r) => Number(r.rata_durasi || 0)),
+                backgroundColor: WARNA[0],
+                borderRadius: 5,
+              },
+            ],
+          },
+          chartOptions(false, false),
+        );
+        S.durasi = rows[0] || null;
+        if (S.durasi) {
+          setSummary(
+            "durationSummary",
+            `Kategori dengan rata-rata lama produksi terlama adalah ${escapeHTML(S.durasi.kategori)}, yaitu ${v(S.durasi.rata_durasi, 1, " hari")}.`,
+            "terlama",
+          );
+        } else {
+          setSummary(
+            "durationSummary",
+            "Tidak ada data durasi pada tahun ini.",
+          );
+        }
+      }
+
+      // ---------- 6. Alasan scrap (P3) ----------
       async function loadScrap() {
-        const result = await fetchAPI("alasan_scrap", {
-          tahun: selectedYear,
-        });
-
-        const rows = result.data || [];
-
-        scrapChart = createChart(
-          scrapChart,
+        const rows =
+          (await fetchAPI("alasan_scrap", { tahun: selectedYear })).data || [];
+        makeChart(
+          "scrap",
           "scrapChart",
           "doughnut",
           {
-            labels: rows.map((item) => item.nama_alasan),
-
+            labels: rows.map((r) => r.nama_alasan),
             datasets: [
               {
-                data: rows.map((item) => Number(item.jumlah_scrap || 0)),
-                backgroundColor: [
-                  "#3976a8",
-                  "#2b8a83",
-                  "#c47b36",
-                  "#8b78ad",
-                  "#b95757",
-                  "#7d9baf",
-                  "#a8a66a",
-                ],
+                data: rows.map((r) => Number(r.jumlah_scrap || 0)),
+                backgroundColor: WARNA,
               },
             ],
           },
           {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: {
-              legend: {
-                position: "right",
-              },
-            },
+            plugins: { legend: { position: "right" } },
           },
         );
-
+        S.alasan = pickMax(rows, "jumlah_scrap");
         $("scrapRows").innerHTML = rows.length
           ? rows
               .map(
-                (item, index) => `
-            <tr>
-                <td><span class="rank">${index + 1}</span></td>
-                <td>${escapeHTML(item.nama_alasan)}</td>
-                <td class="number">${numberFormat(item.jumlah_scrap)}</td>
-            </tr>
-        `,
+                (r, i) =>
+                  `<tr><td><span class="rank">${i + 1}</span></td><td>${escapeHTML(r.nama_alasan)}</td><td class="number">${numberFormat(r.jumlah_scrap)}</td></tr>`,
               )
               .join("")
           : '<tr><td colspan="3" class="empty">Tidak ada data scrap.</td></tr>';
       }
 
-      // 5. LOCATION PERFORMANCE
+      // ---------- 7. Alasan dominan per produk (P6) ----------
+      async function loadDominan() {
+        const sa =
+          (await fetchAPI("scrap_alasan", { tahun: selectedYear })).data || [];
+        const top = pickMax(sa, "jumlah_scrap");
+        if (!top) {
+          $("dominanRows").innerHTML =
+            '<tr><td colspan="4" class="empty">Tidak ada data.</td></tr>';
+          setSummary("dominanSummary", "");
+          return;
+        }
+        const rows =
+          (
+            await fetchAPI("scrap_alasan_produk", {
+              tahun: selectedYear,
+              alasan: top.alasan,
+            })
+          ).data || [];
+        $("dominanTitle").textContent =
+          `Alasan scrap terbanyak: ${top.alasan} (${selectedYear})`;
+        $("dominanRows").innerHTML = rows.length
+          ? rows
+              .map(
+                (r) =>
+                  `<tr><td>${escapeHTML(r.nama_produk)}</td><td class="number">${numberFormat(r.jumlah_scrap)}</td><td class="number">${numberFormat(r.porsi_persen, 2)}%</td><td>${r.dominan ? "Ya" : "Tidak"}</td></tr>`,
+              )
+              .join("")
+          : '<tr><td colspan="4" class="empty">Tidak ada data untuk alasan ini.</td></tr>';
+        const jml = rows.filter((r) => r.dominan).length;
+        S.dominan = { alasan: top.alasan, jumlah: jml };
+        setSummary(
+          "dominanSummary",
+          `Alasan ${escapeHTML(top.alasan)} menjadi alasan dominan pada ${v(jml)} dari ${v(rows.length)} produk yang ditampilkan.`,
+        );
+      }
+
+      // ---------- 8. Lokasi (P7) ----------
       async function loadLocations() {
-        const result = await fetchAPI("lokasi", {
-          tahun: selectedYear,
-        });
-
-        const rows = result.data || [];
-
-        locationChart = createChart(
-          locationChart,
+        const rows =
+          (await fetchAPI("lokasi", { tahun: selectedYear })).data || [];
+        makeChart(
+          "location",
           "locationChart",
           "bar",
           {
-            labels: rows.map((item) => item.nama_lokasi),
-
+            labels: rows.map((r) => r.nama_lokasi),
             datasets: [
               {
                 label: "Rata-rata Selisih Jadwal (Hari)",
-                data: rows.map((item) => Number(item.rata_selisih_jadwal || 0)),
-                backgroundColor: "#3976a8",
+                data: rows.map((r) => Number(r.rata_selisih_jadwal || 0)),
+                backgroundColor: WARNA[0],
                 borderRadius: 5,
               },
             ],
           },
-          chartOptions(true),
+          chartOptions(true, false),
         );
-
+        S.lokasi = pickMax(rows, "rata_selisih_jadwal");
         $("locationRows").innerHTML = rows.length
           ? rows
               .map(
-                (item) => `
-            <tr>
-                <td>${escapeHTML(item.nama_lokasi)}</td>
-                <td class="number">${numberFormat(item.total_tahap)}</td>
-                <td class="number">${numberFormat(item.rata_durasi, 2)}</td>
-                <td class="number">${numberFormat(item.rata_selisih_jadwal, 2)}</td>
-                <td class="number">${numberFormat(item.total_biaya_aktual, 2)}</td>
-            </tr>
-        `,
+                (r) =>
+                  `<tr><td>${escapeHTML(r.nama_lokasi)}</td><td class="number">${numberFormat(r.total_tahap)}</td><td class="number">${numberFormat(r.rata_durasi, 2)}</td><td class="number">${numberFormat(r.rata_selisih_jadwal, 2)}</td><td class="number">${numberFormat(r.total_biaya_aktual, 2)}</td></tr>`,
               )
               .join("")
           : '<tr><td colspan="5" class="empty">Tidak ada data lokasi.</td></tr>';
       }
 
-      // 6. KEY FINDINGS & RECOMMENDATIONS
-      async function loadFindings() {
-        const result = await fetchAPI("analisis", {
-          tahun: selectedYear,
-        });
-
-        const data = result.data;
-
-        const summary = data.ringkasan_produksi;
-        const month = data.bulan_produksi_tertinggi;
-        const product = data.produk_scrap_tertinggi;
-        const reason = data.alasan_scrap_tertinggi;
-        const location = data.lokasi_keterlambatan_tertinggi;
-
-        const findings = [];
-
-        findings.push(
-          `Pada tahun ${selectedYear}, terdapat ${numberFormat(summary.total_work_order)} work order dengan total pesanan ${numberFormat(summary.total_order)} unit dan stok ${numberFormat(summary.total_stok)} unit.`,
+      // ---------- 9. Biaya rencana vs aktual (P8) ----------
+      async function loadCost() {
+        const [kt, lb] = await Promise.all([
+          fetchAPI("kpi_tahap", { tahun: selectedYear }),
+          fetchAPI("lokasi_biaya", { tahun: selectedYear }),
+        ]);
+        const t = kt.data.sekarang;
+        const rows = lb.data || [];
+        makeChart(
+          "cost",
+          "costChart",
+          "bar",
+          {
+            labels: rows.map((r) => r.nama_lokasi),
+            datasets: [
+              {
+                label: "Biaya rencana",
+                data: rows.map((r) => Number(r.biaya_rencana || 0)),
+                backgroundColor: WARNA[0],
+              },
+              {
+                label: "Biaya aktual",
+                data: rows.map((r) => Number(r.biaya_aktual || 0)),
+                backgroundColor: WARNA[1],
+              },
+            ],
+          },
+          chartOptions(),
         );
-
-        if (month) {
-          findings.push(
-            `Bulan dengan jumlah order tertinggi adalah ${month.nama_bulan}, sebanyak ${numberFormat(month.total_order)} unit.`,
-          );
-        }
-
-        if (product) {
-          findings.push(
-            `Produk dengan jumlah scrap tertinggi adalah ${product.nama_produk}, sebanyak ${numberFormat(product.jumlah_scrap)} unit.`,
-          );
-        }
-
-        if (reason) {
-          findings.push(
-            `Alasan scrap terbanyak adalah ${reason.nama_alasan}, dengan jumlah ${numberFormat(reason.jumlah_scrap)} unit.`,
-          );
-        }
-
-        if (location) {
-          findings.push(
-            `Lokasi dengan rata-rata selisih jadwal tertinggi adalah ${location.nama_lokasi}, sebesar ${numberFormat(location.rata_selisih_jadwal, 2)} hari.`,
-          );
-        }
-
-        $("findings").innerHTML = findings
-          .map(
-            (item, index) => `
-        <div class="card insight">
-            <span class="tag">Finding ${String(index + 1).padStart(2, "0")}</span>
-            <p>${escapeHTML(item)}</p>
-        </div>
-    `,
-          )
-          .join("");
-
-        const recommendations = [];
-
-        if (product) {
-          recommendations.push(
-            `Melakukan evaluasi proses produksi pada ${product.nama_produk} untuk mengidentifikasi tahapan yang berkontribusi terhadap tingginya jumlah scrap.`,
-          );
-        }
-
-        if (reason) {
-          recommendations.push(
-            `Memprioritaskan pemeriksaan terhadap alasan scrap ${reason.nama_alasan} agar penyebab utama kerusakan dapat diidentifikasi dan dikurangi.`,
-          );
-        }
-
-        if (location) {
-          recommendations.push(
-            `Melakukan evaluasi kapasitas, sumber daya, dan penjadwalan pada lokasi ${location.nama_lokasi} untuk mengurangi selisih jadwal produksi.`,
-          );
-        }
-
-        recommendations.push(
-          "Melakukan pemantauan jumlah order, stok, dan scrap secara berkala setiap bulan untuk mengetahui perubahan kinerja produksi.",
+        const sel = Number(t.biaya_aktual) - Number(t.biaya_rencana);
+        S.biaya = {
+          rencana: t.biaya_rencana,
+          aktual: t.biaya_aktual,
+          selisih: sel,
+        };
+        setSummary(
+          "costSummary",
+          sel > 0
+            ? `Biaya aktual ${vUsd(t.biaya_aktual)} melebihi rencana ${vUsd(t.biaya_rencana)} sebesar ${vUsd(sel)}.`
+            : `Biaya aktual ${vUsd(t.biaya_aktual)} berada di bawah rencana ${vUsd(t.biaya_rencana)}, selisih ${vUsd(Math.abs(sel))}.`,
+          sel > 0 ? "melebihi" : "di bawah",
         );
-
-        $("recommendations").innerHTML = recommendations
-          .map(
-            (item, index) => `
-        <div class="card insight recommendation">
-            <span class="tag">Recommendation ${String(index + 1).padStart(2, "0")}</span>
-            <p>${escapeHTML(item)}</p>
-        </div>
-    `,
-          )
-          .join("");
       }
 
-      // 7. DATA EXPLORER
+      // ---------- 10. Temuan dan rekomendasi ----------
+      function renderFindings() {
+        const e = escapeHTML,
+          k = S.kpi;
+        const F = [],
+          R = [];
+
+        if (k)
+          F.push({
+            q: "p1a",
+            html: `Pada tahun ${e(selectedYear)}, terdapat ${v(k.total_work_order)} work order dengan total pesanan ${v(k.total_order)} unit dan stok ${v(k.total_stok)} unit.`,
+          });
+        if (S.bulan)
+          F.push({
+            q: "p1b",
+            expect: "tertinggi",
+            html: `Bulan dengan jumlah order tertinggi adalah ${e(S.bulan.nama_bulan)}, sebanyak ${v(S.bulan.total_order)} unit.`,
+          });
+        if (S.produk)
+          F.push({
+            q: "p2",
+            expect: "tertinggi",
+            html: `Produk dengan jumlah scrap tertinggi adalah ${e(S.produk.nama_produk)}, sebanyak ${v(S.produk.jumlah_scrap)} unit.`,
+          });
+        if (S.alasan)
+          F.push({
+            q: "p3",
+            expect: "terbanyak",
+            html: `Alasan scrap terbanyak adalah ${e(S.alasan.nama_alasan)}, dengan jumlah ${v(S.alasan.jumlah_scrap)} unit.`,
+          });
+        if (S.durasi)
+          F.push({
+            q: "p4",
+            expect: "terlama",
+            html: `Kategori produk dengan rata-rata lama produksi terlama adalah ${e(S.durasi.kategori)}, yaitu ${v(S.durasi.rata_durasi, 1, " hari")}.`,
+          });
+        if (S.kuartal)
+          F.push({
+            q: "p5",
+            expect: "tertinggi",
+            html: `Persentase scrap tertinggi terjadi pada ${e(S.kuartal.label)}, yaitu ${v(S.kuartal.pct, 2, "%")} dari total order.`,
+          });
+        if (S.lokasi) {
+          const telat = Number(S.lokasi.rata_selisih_jadwal) > 0;
+          F.push({
+            q: "p7",
+            expect: telat ? "terlambat" : "tidak terlambat",
+            html: telat
+              ? `Lokasi dengan keterlambatan tertinggi adalah ${e(S.lokasi.nama_lokasi)}, rata-rata terlambat ${v(S.lokasi.rata_selisih_jadwal, 2)} hari dari jadwal.`
+              : `Tidak ada lokasi yang terlambat pada ${e(selectedYear)}. Selisih jadwal tertinggi ada di ${e(S.lokasi.nama_lokasi)} sebesar ${v(S.lokasi.rata_selisih_jadwal, 2)} hari (nol atau negatif berarti tepat waktu atau lebih cepat).`,
+          });
+        }
+        if (S.biaya) {
+          const lebih = S.biaya.selisih > 0;
+          F.push({
+            q: "p8",
+            expect: lebih ? "melebihi" : "di bawah",
+            html: lebih
+              ? `Total biaya aktual ${vUsd(S.biaya.aktual)} melebihi rencana ${vUsd(S.biaya.rencana)} sebesar ${vUsd(S.biaya.selisih)}.`
+              : `Total biaya aktual ${vUsd(S.biaya.aktual)} berada di bawah rencana ${vUsd(S.biaya.rencana)}, selisih ${vUsd(Math.abs(S.biaya.selisih))}.`,
+          });
+        }
+
+        if (S.produk)
+          R.push({
+            q: "p2",
+            html: `Mengevaluasi proses produksi ${e(S.produk.nama_produk)} (${v(S.produk.jumlah_scrap)} unit scrap) untuk mencari tahapan yang menyumbang scrap.`,
+          });
+        if (S.alasan)
+          R.push({
+            q: "p3",
+            html: `Memprioritaskan pemeriksaan alasan scrap ${e(S.alasan.nama_alasan)} (${v(S.alasan.jumlah_scrap)} unit) agar penyebab utama kerusakan bisa dikurangi.`,
+          });
+        if (S.lokasi) {
+          const telat = Number(S.lokasi.rata_selisih_jadwal) > 0;
+          R.push({
+            q: "p7",
+            expect: telat ? "terlambat" : "tidak terlambat",
+            html: telat
+              ? `Mengevaluasi kapasitas, sumber daya, dan penjadwalan di ${e(S.lokasi.nama_lokasi)} yang rata-rata terlambat ${v(S.lokasi.rata_selisih_jadwal, 2)} hari.`
+              : `Mempertahankan pola penjadwalan saat ini karena tidak ada lokasi yang terlambat (selisih tertinggi ${v(S.lokasi.rata_selisih_jadwal, 2)} hari di ${e(S.lokasi.nama_lokasi)}).`,
+          });
+        }
+        if (S.biaya) {
+          const lebih = S.biaya.selisih > 0;
+          R.push({
+            q: "p8",
+            expect: lebih ? "melebihi" : "di bawah",
+            html: lebih
+              ? `Meninjau estimasi biaya rencana dan pengendalian biaya aktual, karena biaya aktual melebihi rencana sebesar ${vUsd(S.biaya.selisih)}.`
+              : `Mempertahankan pengendalian biaya karena biaya aktual masih di bawah rencana sebesar ${vUsd(Math.abs(S.biaya.selisih))}.`,
+          });
+        }
+        if (S.kuartal)
+          R.push({
+            q: "p5",
+            html: `Memantau persentase scrap tiap kuartal, terutama pada periode seperti ${e(S.kuartal.label)} yang mencapai ${v(S.kuartal.pct, 2, "%")}.`,
+          });
+
+        const card = (cls, tag, id, i, x, teks) =>
+          `<div class="card insight ${cls}" id="${id}-${i + 1}">
+           <span class="tag">${tag} ${String(i + 1).padStart(2, "0")}</span>
+           <p ${x.expect ? `data-expect="${x.expect}"` : ""}>${x.html}</p>
+           <a class="olap-link" data-olap="${x.q}" href="#">${teks}</a>
+         </div>`;
+
+        $("findings").innerHTML = F.map((x, i) =>
+          card("", "Finding", "temuan", i, x, "Lihat angka ini di OLAP view →"),
+        ).join("");
+        $("recommendations").innerHTML = R.map((x, i) =>
+          card(
+            "recommendation",
+            "Recommendation",
+            "rekomendasi",
+            i,
+            x,
+            "Lihat di OLAP view →",
+          ),
+        ).join("");
+      }
+
+      // ---------- 11. Data explorer ----------
       function getExplorerColumns(type) {
         if (type === "produksi") {
           return [
@@ -1051,7 +1307,6 @@
             ["hari_terlambat", "Terlambat"],
           ];
         }
-
         return [
           ["workorder_id", "Work Order"],
           ["operation_sequence", "Urutan Operasi"],
@@ -1072,78 +1327,56 @@
 
       async function loadExplorer() {
         const type = $("explorerType").value;
-        const search = $("searchInput").value.trim();
-
         const result = await fetchAPI("explorer", {
           jenis: type,
           tahun: selectedYear,
-          cari: search,
+          cari: $("searchInput").value.trim(),
           limit: pageSize,
           offset: currentPage * pageSize,
         });
-
         const rows = result.data || [];
-        const columns = getExplorerColumns(type);
-
+        const cols = getExplorerColumns(type);
         totalData = Number(result.pagination.total || 0);
 
-        $("explorerHead").innerHTML = `
-        <tr>
-            ${columns
-              .map(
-                (column) => `
-                <th>${escapeHTML(column[1])}</th>
-            `,
-              )
-              .join("")}
-        </tr>
-    `;
-
+        $("explorerHead").innerHTML =
+          `<tr>${cols.map((c) => `<th>${escapeHTML(c[1])}</th>`).join("")}</tr>`;
         $("explorerRows").innerHTML = rows.length
           ? rows
               .map(
-                (row) => `
-            <tr>
-                ${columns
-                  .map(
-                    (column) => `
-                    <td>${escapeHTML(row[column[0]])}</td>
-                `,
-                  )
-                  .join("")}
-            </tr>
-        `,
+                (row) =>
+                  `<tr>${cols.map((c) => `<td>${escapeHTML(row[c[0]])}</td>`).join("")}</tr>`,
               )
               .join("")
-          : `<tr><td colspan="${columns.length}" class="empty">Tidak ada data.</td></tr>`;
+          : `<tr><td colspan="${cols.length}" class="empty">Tidak ada data.</td></tr>`;
 
         const start = totalData ? currentPage * pageSize + 1 : 0;
         const end = Math.min((currentPage + 1) * pageSize, totalData);
-
         $("pageInfo").textContent =
           `Menampilkan ${start}–${end} dari ${numberFormat(totalData)} data`;
-
         $("prevBtn").disabled = currentPage === 0;
         $("nextBtn").disabled = (currentPage + 1) * pageSize >= totalData;
       }
 
-      // 8. LOAD ALL DATA
+      // ---------- 12. Muat semua ----------
       async function loadAll() {
         clearError();
-
+        S = {};
         try {
           await Promise.all([
             loadKPI(),
             loadTrend(),
+            loadQuarter(),
             loadProducts(),
-            loadScrap(),
+            loadDuration(),
+            loadScrap().then(loadDominan),
             loadLocations(),
-            loadFindings(),
+            loadCost(),
           ]);
-
+          renderFindings();
+          setOlapLinks();
           currentPage = 0;
-
           await loadExplorer();
+          openByHash();
         } catch (error) {
           showError(
             "Gagal mengambil data: " +
@@ -1153,81 +1386,105 @@
         }
       }
 
-      // 9. INITIALIZATION
       async function init() {
         try {
-          const result = await fetchAPI("tahun");
-
-          const years = result.data || [];
-
-          if (years.length === 0) {
-            throw new Error("Daftar tahun tidak tersedia.");
-          }
-
+          const years = (await fetchAPI("tahun")).data || [];
+          if (!years.length) throw new Error("Daftar tahun tidak tersedia.");
           $("yearFilter").innerHTML = years
             .map(
-              (year) => `
-            <option value="${escapeHTML(year)}">
-                ${escapeHTML(year)}
-            </option>
-        `,
+              (y) =>
+                `<option value="${escapeHTML(y)}">${escapeHTML(y)}</option>`,
             )
             .join("");
-
           selectedYear = String(years[years.length - 1]);
-
           $("yearFilter").value = selectedYear;
-
           await loadAll();
         } catch (error) {
           showError("Tidak dapat memulai halaman: " + error.message);
         }
       }
 
-      // Filter tahun
-      $("yearFilter").addEventListener("change", async (event) => {
-        selectedYear = event.target.value;
-        await loadAll();
+      // ---------- tab, navigasi, event ----------
+      const sections = [
+        ...document.querySelectorAll("main .section[data-tab]"),
+      ];
+      const tabBar = $("tabs");
+
+      function buka(n) {
+        sections.forEach((s) => (s.hidden = +s.dataset.tab !== n));
+        [...tabBar.children].forEach((b, i) =>
+          b.setAttribute("aria-selected", i === n),
+        );
+        Object.values(charts).forEach((c) => c.resize());
+      }
+      TABS.forEach((nama, n) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("role", "tab");
+        b.textContent = nama;
+        b.onclick = () => buka(n);
+        tabBar.appendChild(b);
       });
 
-      // Search explorer
+      // analysis.html#produk atau #temuan-2 otomatis membuka tab yang benar
+      function openByHash() {
+        const id = decodeURIComponent(location.hash.slice(1));
+        const el = id && document.getElementById(id);
+        const sec = el && el.closest("[data-tab]");
+        if (sec) {
+          buka(+sec.dataset.tab);
+          el.scrollIntoView();
+        }
+      }
+      window.addEventListener("hashchange", openByHash);
+
+      // sidebar disamakan dengan Dashboard
+      if (CFG.olap) $("navOlap").href = CFG.olap;
+      if (CFG.judul) {
+        const brand = document.querySelector("#appnav .brand");
+        brand.textContent = CFG.judul;
+        const kecil = document.createElement("small");
+        kecil.textContent = CFG.kelompok || "";
+        brand.appendChild(kecil);
+      }
+      setOlapLinks();
+
+      if (typeof Chart !== "undefined") {
+        Chart.defaults.font.family = "Poppins";
+        Chart.defaults.color = "#706B88";
+      }
+
+      $("yearFilter").addEventListener("change", (e) => {
+        selectedYear = e.target.value;
+        loadAll();
+      });
       $("searchBtn").addEventListener("click", async () => {
         currentPage = 0;
-
         try {
           clearError();
           await loadExplorer();
-        } catch (error) {
-          showError(error.message);
+        } catch (e) {
+          showError(e.message);
         }
       });
-
-      $("searchInput").addEventListener("keydown", (event) => {
-        if (event.key === "Enter") {
-          $("searchBtn").click();
-        }
+      $("searchInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") $("searchBtn").click();
       });
-
-      // Ganti jenis explorer
       $("explorerType").addEventListener("change", async () => {
         currentPage = 0;
-
         try {
           clearError();
           await loadExplorer();
-        } catch (error) {
-          showError(error.message);
+        } catch (e) {
+          showError(e.message);
         }
       });
-
-      // Pagination
       $("prevBtn").addEventListener("click", async () => {
         if (currentPage > 0) {
           currentPage--;
           await loadExplorer();
         }
       });
-
       $("nextBtn").addEventListener("click", async () => {
         if ((currentPage + 1) * pageSize < totalData) {
           currentPage++;
@@ -1235,85 +1492,8 @@
         }
       });
 
+      buka(0);
       init();
-    </script>
-    <script src="assets/config.js"></script>
-    <script>
-      (() => {
-        // link OLAP disamakan dengan Dashboard
-        if (window.APP?.olap)
-          document.getElementById("navOlap").href = window.APP.olap;
-        if (window.APP) {
-          const brand = document.querySelector("#appnav .brand");
-          brand.textContent = window.APP.judul;
-          const kecil = document.createElement("small");
-          kecil.textContent = window.APP.kelompok;
-          brand.appendChild(kecil);
-        }
-        // font dan warna chart
-        Chart.defaults.font.family = "Poppins";
-        const warna = [
-          "#7C8CF8",
-          "#F77FA0",
-          "#A67FD0",
-          "#4FC3E0",
-          "#E0527A",
-          "#4CC38A",
-          "#A9A6BC",
-        ];
-        Chart.register({
-          id: "warnaTema",
-          beforeUpdate(chart) {
-            chart.data.datasets.forEach((d, i) => {
-              if (chart.config.type === "doughnut") d.backgroundColor = warna;
-              else if (chart.config.type === "bar")
-                d.backgroundColor = warna[0];
-              else {
-                d.borderColor = warna[i * 2];
-                d.backgroundColor = warna[i * 2] + "22";
-              }
-            });
-          },
-        });
-
-        const sec = [...document.querySelectorAll("main > .section")];
-        const tab = [
-          ["Ringkasan", [0, 1]],
-          ["Produk & Scrap", [2, 3]],
-          ["Lokasi", [4]],
-          ["Temuan & Rekomendasi", [5, 6]],
-          ["Data & Catatan", [7, 8]],
-        ];
-        const bar = document.createElement("div");
-        bar.className = "tabs";
-        bar.setAttribute("role", "tablist");
-
-        function buka(n) {
-          sec.forEach((s, i) => (s.hidden = !tab[n][1].includes(i)));
-          [...bar.children].forEach((b, i) =>
-            b.setAttribute("aria-selected", i === n),
-          );
-        }
-
-        tab.forEach(([nama], n) => {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.setAttribute("role", "tab");
-          b.textContent = nama;
-          b.onclick = () => buka(n);
-          bar.appendChild(b);
-        });
-
-        document.getElementById("status").after(bar);
-
-        const topbar = document.createElement("div");
-        topbar.className = "topbar";
-        const header = document.querySelector("main > .header");
-        header.before(topbar);
-        topbar.append(header, document.getElementById("status"), bar);
-
-        buka(0);
-      })();
     </script>
   </body>
 </html>
