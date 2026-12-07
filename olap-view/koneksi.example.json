@@ -1,0 +1,11 @@
+{
+  "_catatan": "Salin menjadi koneksi.json (jangan di-commit). Buat juga file conf/olap-kelompok-8.properties di folder Tomcat berisi jdbcUser=olap_ro dan jdbcPassword=...",
+  "judul_situs": "Produksi Adventure Works",
+  "skema": "../olap/schema.xml",
+  "nama_skema": "Kelompok8.xml",
+  "kelompok": "Kelompok 8",
+  "url_dashboard": "http://localhost/dashboard/index.html",
+  "url_analysis": "http://localhost/dashboard/analysis.html",
+  "pembuka_jsp": "<%@ page import=\"java.util.Properties, java.io.FileInputStream\" %>\n<%\n    Properties olapConfig = new Properties();\n\n    String configPath =\n        System.getProperty(\"catalina.base\")\n        + \"\\\\conf\\\\olap-kelompok-8.properties\";\n\n    try (FileInputStream input = new FileInputStream(configPath)) {\n        olapConfig.load(input);\n    }\n\n    String jdbcUser = olapConfig.getProperty(\"jdbcUser\");\n    String jdbcPassword = olapConfig.getProperty(\"jdbcPassword\");\n\n    if (jdbcUser == null || jdbcPassword == null) {\n        throw new ServletException(\"Konfigurasi OLAP tidak lengkap.\");\n    }\n%>",
+  "atribut_koneksi": "jdbcDriver=\"org.postgresql.Driver\"\n  jdbcUrl=\"jdbc:postgresql://localhost:5433/dw_kelompok_8\"\n  jdbcUser=\"<%= jdbcUser %>\"\n  jdbcPassword=\"<%= jdbcPassword %>\"\n  connectionPooling=\"false\""
+}

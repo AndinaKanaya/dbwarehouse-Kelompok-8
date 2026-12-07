@@ -1,0 +1,151 @@
+{
+  "queries": [
+    {
+      "id": "analisis_1",
+      "grup": "Waktu",
+      "judul": "Produksi dan masuk stok tiap bulan",
+      "deskripsi": "Pertanyaan 1a. Jumlah diproduksi dan masuk stok per bulan (tanggal mulai).",
+      "bagian": "waktu",
+      "mdx": [
+        "SELECT {[Measures].[Jumlah Diproduksi], [Measures].[Jumlah Masuk Stok]} ON COLUMNS,",
+        "       NON EMPTY [Tanggal Mulai].[Bulan].Members ON ROWS",
+        "FROM [Produksi]"
+      ],
+      "sql": "SELECT d.tahun AS \"Tahun\", d.nama_bulan AS \"Bulan\", SUM(f.orderqty) AS \"Jumlah Diproduksi\", SUM(f.stockedqty) AS \"Jumlah Masuk Stok\" FROM fact_produksi f JOIN dim_tanggal d ON d.tanggal_key = f.tanggal_mulai_key WHERE d.tahun > 0 GROUP BY d.tahun, d.bulan, d.nama_bulan ORDER BY d.tahun, d.bulan",
+      "bagian_nama": "01 / Production Trend"
+    },
+    {
+      "id": "analisis_2",
+      "grup": "Waktu",
+      "judul": "Bulan dengan produksi tertinggi",
+      "deskripsi": "Pertanyaan 1b. Satu bulan dengan jumlah diproduksi terbesar.",
+      "bagian": "waktu",
+      "mdx": [
+        "SELECT {[Measures].[Jumlah Diproduksi], [Measures].[Jumlah Masuk Stok]} ON COLUMNS,",
+        "       TopCount([Tanggal Mulai].[Bulan].Members, 1, [Measures].[Jumlah Diproduksi]) ON ROWS",
+        "FROM [Produksi]"
+      ],
+      "sql": "SELECT d.tahun AS \"Tahun\", d.nama_bulan AS \"Bulan\", SUM(f.orderqty) AS \"Jumlah Diproduksi\", SUM(f.stockedqty) AS \"Jumlah Masuk Stok\" FROM fact_produksi f JOIN dim_tanggal d ON d.tanggal_key = f.tanggal_mulai_key WHERE d.tahun > 0 GROUP BY d.tahun, d.bulan, d.nama_bulan ORDER BY \"Jumlah Diproduksi\" DESC, d.tahun ASC, d.bulan ASC LIMIT 1",
+      "bagian_nama": "01 / Production Trend"
+    },
+    {
+      "id": "analisis_6",
+      "grup": "Waktu",
+      "judul": "Tren persentase scrap per kuartal",
+      "deskripsi": "Pertanyaan 5. Persentase scrap tiap kuartal (jumlah scrap dibagi jumlah diproduksi).",
+      "bagian": "waktu",
+      "mdx": [
+        "SELECT {[Measures].[Persentase Scrap %]} ON COLUMNS,",
+        "       NON EMPTY [Tanggal Mulai].[Kuartal].Members ON ROWS",
+        "FROM [Produksi]"
+      ],
+      "sql": "SELECT d.tahun AS \"Tahun\", CONCAT('K', d.kuartal) AS \"Kuartal\", SUM(f.orderqty) AS \"Jumlah Diproduksi\", SUM(f.scrappedqty) AS \"Jumlah Scrap\", CONCAT(ROUND((SUM(f.scrappedqty) * 100.0 / NULLIF(SUM(f.orderqty), 0))::numeric, 2), '%') AS \"Persentase Scrap\" FROM fact_produksi f JOIN dim_tanggal d ON d.tanggal_key = f.tanggal_mulai_key WHERE d.tahun > 0 GROUP BY d.tahun, d.kuartal ORDER BY d.tahun, d.kuartal",
+      "bagian_nama": "01 / Production Trend"
+    },
+    {
+      "id": "analisis_3",
+      "grup": "Produk",
+      "judul": "10 produk dengan scrap terbanyak",
+      "deskripsi": "Pertanyaan 2. Produk yang menghasilkan scrap paling banyak.",
+      "bagian": "produk",
+      "mdx": [
+        "SELECT {[Measures].[Jumlah Scrap]} ON COLUMNS,",
+        "       TopCount([Produk].[Produk].Members, 10, [Measures].[Jumlah Scrap]) ON ROWS",
+        "FROM [Produksi]"
+      ],
+      "sql": "SELECT p.nama_produk AS \"Produk\", SUM(f.scrappedqty) AS \"Jumlah Scrap\" FROM fact_produksi f JOIN dim_produk p ON p.produk_key = f.produk_key WHERE p.produk_key > 0 AND f.scrappedqty > 0 GROUP BY p.produk_id, p.nama_produk ORDER BY \"Jumlah Scrap\" DESC, p.nama_produk ASC LIMIT 10",
+      "bagian_nama": "02 / Product Performance"
+    },
+    {
+      "id": "analisis_5",
+      "grup": "Produk",
+      "judul": "Rata-rata lama produksi per kategori",
+      "deskripsi": "Pertanyaan 4. Kategori dengan rata-rata lama produksi terlama (hanya work order yang sudah selesai).",
+      "bagian": "produk",
+      "mdx": [
+        "SELECT {[Measures].[Rata-rata Lama Produksi]} ON COLUMNS,",
+        "       Order([Produk].[Kategori].Members, [Measures].[Rata-rata Lama Produksi], BDESC) ON ROWS",
+        "FROM [Produksi]"
+      ],
+      "sql": "SELECT p.kategori AS \"Kategori\", ROUND(AVG(f.lama_produksi_hari)::numeric, 2) AS \"Rata-rata Lama Produksi (Hari)\" FROM fact_produksi f JOIN dim_produk p ON p.produk_key = f.produk_key WHERE p.produk_key > 0 AND f.lama_produksi_hari IS NOT NULL GROUP BY p.kategori ORDER BY \"Rata-rata Lama Produksi (Hari)\" DESC",
+      "bagian_nama": "02 / Product Performance"
+    },
+    {
+      "id": "analisis_4",
+      "grup": "Alasan Scrap",
+      "judul": "Alasan scrap terbanyak",
+      "deskripsi": "Pertanyaan 3. Alasan yang paling banyak membuang unit. Baris Tidak ada scrap dan Tidak diketahui dikeluarkan.",
+      "bagian": "alasan",
+      "mdx": [
+        "SELECT {[Measures].[Jumlah Scrap], [Measures].[Jumlah Diproduksi]} ON COLUMNS,",
+        "       Order(Filter([Alasan Scrap].[Alasan Scrap].Members, NOT ([Alasan Scrap].CurrentMember.Name = \"Tidak ada scrap\") AND NOT ([Alasan Scrap].CurrentMember.Name = \"Tidak diketahui\")),",
+        "             [Measures].[Jumlah Scrap], BDESC) ON ROWS",
+        "FROM [Produksi]"
+      ],
+      "sql": "SELECT a.nama_alasan AS \"Alasan Scrap\", SUM(f.scrappedqty) AS \"Jumlah Scrap\" FROM fact_produksi f JOIN dim_alasan_scrap a ON a.alasan_scrap_key = f.alasan_scrap_key WHERE a.alasan_scrap_key > 0 GROUP BY a.alasan_scrap_key, a.nama_alasan ORDER BY \"Jumlah Scrap\" DESC, a.nama_alasan ASC",
+      "bagian_nama": "03 / Scrap Analysis"
+    },
+    {
+      "id": "analisis_7",
+      "grup": "Alasan Scrap",
+      "judul": "Alasan scrap dominan per produk per tahun",
+      "deskripsi": "Pertanyaan 6. Untuk tiap produk dan tahun, satu alasan dengan jumlah scrap terbesar.",
+      "bagian": "alasan",
+      "mdx": [
+        "SELECT {[Measures].[Jumlah Scrap]} ON COLUMNS,",
+        "       Generate(",
+        "         NonEmptyCrossJoin([Tanggal Mulai].[Tahun].Members, [Produk].[Produk].Members),",
+        "         TopCount({[Tanggal Mulai].CurrentMember} * {[Produk].CurrentMember} *",
+        "                  Filter([Alasan Scrap].[Alasan Scrap].Members, NOT ([Alasan Scrap].CurrentMember.Name = \"Tidak ada scrap\") AND NOT ([Alasan Scrap].CurrentMember.Name = \"Tidak diketahui\")),",
+        "                  1, [Measures].[Jumlah Scrap])) ON ROWS",
+        "FROM [Produksi]"
+      ],
+      "sql": "WITH per AS (SELECT d.tahun, p.produk_id, p.nama_produk, a.nama_alasan, SUM(f.scrappedqty) AS jumlah_scrap, ROW_NUMBER() OVER (PARTITION BY d.tahun, p.produk_id ORDER BY SUM(f.scrappedqty) DESC, a.nama_alasan ASC) AS rn FROM fact_produksi f JOIN dim_tanggal d ON d.tanggal_key = f.tanggal_mulai_key JOIN dim_produk p ON p.produk_key = f.produk_key JOIN dim_alasan_scrap a ON a.alasan_scrap_key = f.alasan_scrap_key WHERE d.tahun > 0 AND p.produk_key > 0 AND a.alasan_scrap_key > 0 AND f.scrappedqty > 0 GROUP BY d.tahun, p.produk_id, p.nama_produk, a.nama_alasan) SELECT tahun AS \"Tahun\", nama_produk AS \"Produk\", nama_alasan AS \"Alasan Dominan\", jumlah_scrap AS \"Jumlah Scrap\" FROM per WHERE rn = 1 ORDER BY tahun, nama_produk",
+      "bagian_nama": "03 / Scrap Analysis"
+    },
+    {
+      "id": "analisis_8",
+      "grup": "Lokasi",
+      "judul": "Keterlambatan jadwal per lokasi kerja",
+      "deskripsi": "Pertanyaan 7. Rata-rata selisih jadwal per lokasi; positif berarti terlambat dari jadwal selesai.",
+      "bagian": "lokasi",
+      "mdx": [
+        "SELECT {[Measures].[Selisih Jadwal], [Measures].[Jumlah Operasi Selisih Jadwal], [Measures].[Rata-rata Selisih Jadwal]} ON COLUMNS,",
+        "       NON EMPTY Order(Filter([Lokasi].[Lokasi].Members, NOT ([Lokasi].CurrentMember.Name = \"Tidak diketahui\")),",
+        "                       [Measures].[Rata-rata Selisih Jadwal], BDESC) ON ROWS",
+        "FROM [Produksi Tahap]"
+      ],
+      "sql": "SELECT l.nama_lokasi AS \"Lokasi Kerja\", ROUND(AVG(t.selisih_jadwal_hari)::numeric, 2) AS \"Rata-rata Selisih Jadwal (Hari)\" FROM fact_produksi_tahap t JOIN dim_lokasi l ON l.lokasi_key = t.lokasi_key WHERE l.lokasi_key > 0 AND t.selisih_jadwal_hari IS NOT NULL GROUP BY l.lokasi_key, l.nama_lokasi ORDER BY \"Rata-rata Selisih Jadwal (Hari)\" DESC",
+      "bagian_nama": "04 / Location Performance"
+    },
+    {
+      "id": "analisis_9",
+      "grup": "Lokasi",
+      "judul": "Selisih biaya aktual terhadap rencana per lokasi",
+      "deskripsi": "Pertanyaan 8. Biaya rencana, biaya aktual, dan selisih biaya per lokasi; positif berarti melebihi rencana.",
+      "bagian": "lokasi",
+      "mdx": [
+        "SELECT {[Measures].[Biaya Rencana], [Measures].[Biaya Aktual], [Measures].[Selisih Biaya]} ON COLUMNS,",
+        "       NON EMPTY Order(Filter([Lokasi].[Lokasi].Members, NOT ([Lokasi].CurrentMember.Name = \"Tidak diketahui\")),",
+        "                       [Measures].[Selisih Biaya], BDESC) ON ROWS",
+        "FROM [Produksi Tahap]"
+      ],
+      "sql": "SELECT l.nama_lokasi AS \"Lokasi Kerja\", ROUND(SUM(t.biaya_rencana)::numeric, 2) AS \"Biaya Rencana\", ROUND(SUM(t.biaya_aktual)::numeric, 2) AS \"Biaya Aktual\", ROUND(SUM(t.biaya_aktual - t.biaya_rencana)::numeric, 2) AS \"Selisih Biaya\" FROM fact_produksi_tahap t JOIN dim_lokasi l ON l.lokasi_key = t.lokasi_key WHERE l.lokasi_key > 0 GROUP BY l.lokasi_key, l.nama_lokasi ORDER BY \"Selisih Biaya\" DESC",
+      "bagian_nama": "04 / Location Performance"
+    },
+    {
+      "id": "analisis_10",
+      "grup": "Lokasi",
+      "judul": "Durasi aktual dan persentase selisih biaya per lokasi",
+      "deskripsi": "Tambahan di luar pertanyaan piagam. Rata-rata durasi aktual dan persentase selisih biaya per lokasi.",
+      "bagian": "lokasi",
+      "mdx": [
+        "SELECT {[Measures].[Rata-rata Durasi Aktual], [Measures].[Persentase Selisih Biaya %]} ON COLUMNS,",
+        "       NON EMPTY [Lokasi].[Lokasi].Members ON ROWS",
+        "FROM [Produksi Tahap]"
+      ],
+      "sql": "SELECT l.nama_lokasi AS \"Lokasi Kerja\", ROUND(AVG(t.durasi_aktual_hari)::numeric, 2) AS \"Rata-rata Durasi Aktual (Hari)\", CONCAT(ROUND((SUM(t.biaya_aktual - t.biaya_rencana) * 100.0 / NULLIF(SUM(t.biaya_rencana), 0))::numeric, 2), '%') AS \"Persentase Selisih Biaya\" FROM fact_produksi_tahap t JOIN dim_lokasi l ON l.lokasi_key = t.lokasi_key WHERE l.lokasi_key > 0 GROUP BY l.lokasi_key, l.nama_lokasi ORDER BY l.nama_lokasi ASC",
+      "bagian_nama": "04 / Location Performance"
+    }
+  ]
+}

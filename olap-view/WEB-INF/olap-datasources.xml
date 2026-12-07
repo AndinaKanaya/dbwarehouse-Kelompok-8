@@ -1,0 +1,18 @@
+
+<?xml version="1.0" encoding="UTF-8"?>
+<DataSources>
+  <DataSource>
+    <DataSourceName>Kelompok8</DataSourceName>
+    <DataSourceDescription>Data Warehouse Kelompok 8</DataSourceDescription>
+    <URL>jdbc:postgresql://localhost:5433/dw_kelompok_8</URL>
+    <DataSourceInfo>Provider=mondrian;Jdbc=jdbc:postgresql://localhost:5433/dw_kelompok_8;JdbcDrivers=org.postgresql.Driver;JdbcUser=olap_ro;JdbcPassword=passolap;</DataSourceInfo>
+    <ProviderName>Mondrian</ProviderName>
+    <ProviderType>MDP</ProviderType>
+    <AuthenticationMode>Unrestricted</AuthenticationMode>
+    <Catalogs>
+      <Catalog name="Kelompok8">
+        <Definition>/WEB-INF/queries/Kelompok8.xml</Definition>
+      </Catalog>
+    </Catalogs>
+  </DataSource>
+</DataSources>
