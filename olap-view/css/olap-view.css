@@ -1,0 +1,180 @@
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
+
+/* Tema laman OLAP view: mengikuti gaya Dashboard dan Analysis (assets/app.css).
+   Dimuat paling akhir agar menimpa CSS bawaan JPivot dan WCF.
+   Bila token warna di app.css berubah, samakan di blok :root di bawah. */
+
+:root {
+  --bg: #f7f7fb;
+  --panel: #ffffff;
+  --panel2: #f6f5fb;
+  --ink: #232038;
+  --muted: #74708a;
+  --line: #ebe9f3;
+  --accent: #f77fa0;
+  --accent-soft: #fdeaf0;
+  --primary: #6b78f0;
+  --primary-soft: #eceefe;
+  --purple: #a67fd0;
+  --up: #23925c;
+  --down: #d9466d;
+  --warn: #9a5b00;
+  --warn-soft: #fff4de;
+  --shadow: 0 1px 2px rgba(35, 32, 56, 0.04), 0 6px 20px rgba(35, 32, 56, 0.04);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Poppins", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+}
+button, input, select, textarea { font-family: inherit; }
+a { color: var(--primary); }
+
+.wrap { max-width: 1200px; margin: 0 auto; padding: 8px 28px 0; }
+
+/* ---------- navigasi (sama dengan app.css) ---------- */
+#appnav { background: var(--panel); border-bottom: 1px solid var(--line); }
+#appnav .navin { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 20px; }
+#appnav .brand {
+  margin-right: auto; color: var(--ink); text-decoration: none;
+  font-weight: 600; font-size: 14px; line-height: 1.45;
+}
+#appnav .brand small { display: block; margin-top: 4px; color: var(--muted); font-weight: 400; font-size: 11px; }
+#appnav nav { display: flex; gap: 4px; }
+#appnav nav a {
+  padding: 9px 14px; border-radius: 10px; color: var(--muted); text-decoration: none;
+  font-weight: 500; font-size: 13px; transition: background 0.2s, color 0.2s;
+}
+#appnav nav a:hover { background: var(--panel2); color: var(--ink); }
+#appnav nav a[aria-current="page"] { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+
+/* ---------- kartu dan kepala halaman ---------- */
+.card, .pv-card {
+  min-width: 0; padding: 20px 22px; margin-bottom: 14px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
+}
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--primary); }
+.pv-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 14px 20px; margin: 16px 0; }
+.pv-title { font-size: 21px; font-weight: 600; margin: 4px 0; letter-spacing: -0.2px; color: var(--ink); }
+.description { color: var(--muted); font-size: 13px; margin: 4px 0; }
+.pv-sub { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.btn-sec {
+  display: inline-block; padding: 8px 16px; border-radius: 10px; white-space: nowrap;
+  background: var(--primary-soft); color: var(--primary); text-decoration: none; font-size: 13px; font-weight: 500;
+}
+.btn-sec:hover { background: var(--primary); color: #fff; }
+.pv-alert { margin: 0 0 14px; padding: 12px 16px; background: var(--warn-soft); color: var(--warn); border-radius: 12px; }
+
+/* ---------- toolbar JPivot ---------- */
+.pv-toolbar { padding: 10px 14px; overflow-x: auto; }
+.pv-toolbar table { width: auto; border-collapse: separate; border-spacing: 2px; }
+.pv-toolbar th, .pv-toolbar td { padding: 2px; border: 0; background: none; }
+.pv-toolbar tr:hover td { background: none; }
+.pv-toolbar img { display: block; padding: 5px; border-radius: 8px; }
+.pv-toolbar a:hover img, .pv-toolbar td:hover img { background: var(--primary-soft); }
+
+/* ---------- filter (slicer) ---------- */
+.pv-slicer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; }
+.pv-slicer .label {
+  display: inline-block; padding: 2px 10px; border-radius: 999px;
+  background: var(--primary-soft); color: var(--primary); font-size: 11.5px; font-weight: 600;
+}
+.pv-slicer table { width: auto; border-collapse: collapse; }
+.pv-slicer th, .pv-slicer td { padding: 2px 8px; border: 0; background: none; color: var(--muted); font-size: 12.5px; font-weight: 400; }
+
+/* ---------- tabel pivot ---------- */
+.pv-table { padding: 0; overflow-x: auto; }
+.pv-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pv-table table th, .pv-table table td {
+  padding: 10px 12px; border: 0; border-bottom: 1px solid var(--line);
+  background: var(--panel); color: var(--ink); text-align: right;
+  font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums;
+}
+.pv-table table th,
+.pv-table table td[class*="column-heading"],
+.pv-table table td[class*="heading-heading"] {
+  background: var(--panel2); color: var(--muted); font-size: 12px; font-weight: 600; text-align: left;
+}
+/* judul kolom sejajar dengan angka di bawahnya */
+.pv-table table td[class*="column-heading"] { text-align: right; }
+.pv-table table td[class*="row-heading"] { color: var(--ink); font-weight: 500; text-align: left; }
+.pv-table table tr:hover td[class*="cell"] { background: #fbfaff; }
+.pv-table a { color: var(--primary); text-decoration: none; }
+.pv-table a:hover { text-decoration: underline; }
+.pv-table img { vertical-align: middle; }
+
+/* ---------- panel (navigator, editor MDX, pengurutan, grafik) ---------- */
+.pv-panel h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+.pv-panel table { width: auto; border-collapse: collapse; font-size: 13px; }
+.pv-panel th, .pv-panel td { padding: 6px 10px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; font-weight: 400; }
+.pv-panel input[type="text"], .pv-panel select, .pv-panel textarea {
+  padding: 8px 12px; background: var(--panel); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 10px; font-size: 13px;
+}
+.pv-panel textarea { width: 100%; min-height: 140px; }
+.pv-panel input[type="text"]:focus, .pv-panel select:focus, .pv-panel textarea:focus {
+  outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft);
+}
+.pv-panel input[type="submit"], .pv-panel input[type="button"], .pv-panel button {
+  padding: 8px 16px; border: 0; border-radius: 10px; background: var(--primary); color: #fff; font-size: 13px; cursor: pointer;
+}
+.pv-panel input[type="submit"]:hover, .pv-panel input[type="button"]:hover, .pv-panel button:hover { filter: brightness(1.06); }
+
+.pv-drill { margin-bottom: 14px; overflow-x: auto; }
+.pv-drill table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.pv-drill th, .pv-drill td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); }
+.pv-drill th { background: var(--panel2); color: var(--muted); font-size: 12px; font-weight: 600; }
+.pv-chart { text-align: center; }
+.pv-chart img { max-width: 100%; height: auto; }
+
+/* ---------- halaman daftar query (index.jsp) ---------- */
+.grup { margin-top: 26px; }
+.grup-head { display: flex; align-items: center; justify-content: space-between; }
+.grup-head h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.badge { padding: 2px 10px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-size: 11.5px; font-weight: 600; }
+.kartu-wrap { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-top: 12px; }
+.kartu {
+  --aksen: var(--accent);
+  position: relative; display: block; padding: 18px 20px 18px 22px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
+  color: inherit; text-decoration: none; transition: transform 0.2s, box-shadow 0.2s;
+}
+.kartu::before { content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 4px; border-radius: 0 4px 4px 0; background: var(--aksen); }
+.kartu:hover { transform: translateY(-1px); box-shadow: 0 2px 4px rgba(35, 32, 56, 0.06), 0 10px 26px rgba(35, 32, 56, 0.08); }
+.kartu h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+.kartu p { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; }
+.kartu .buka { color: var(--primary); font-size: 13px; font-weight: 600; }
+.grup:nth-of-type(4n+1) .kartu { --aksen: #7C8CF8; }
+.grup:nth-of-type(4n+2) .kartu { --aksen: #F77FA0; }
+.grup:nth-of-type(4n+3) .kartu { --aksen: #A67FD0; }
+.grup:nth-of-type(4n+4) .kartu { --aksen: #4FC3E0; }
+.notes {
+  margin-top: 28px; padding: 18px 20px; background: var(--panel);
+  border: 1px dashed var(--line); border-radius: 14px; font-size: 12.5px; color: var(--muted);
+}
+.notes strong { color: var(--ink); }
+.notes ol { margin: 8px 0 0 20px; padding: 0; }
+.notes li { margin-bottom: 4px; }
+
+footer.foot {
+  margin-top: 36px; padding: 18px 0 32px; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 12px; text-align: center;
+}
+
+/* ---------- tata letak responsif (sidebar kiri seperti app.css) ---------- */
+@media (min-width: 621px) {
+  body { padding-left: 210px; }
+  #appnav { position: fixed; inset: 0 auto 0 0; width: 210px; overflow-y: auto; z-index: 100; border-right: 1px solid var(--line); border-bottom: 0; }
+  #appnav .navin { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 26px; padding: 24px 14px; }
+  #appnav .brand { margin: 0; padding: 0 10px; }
+  #appnav nav { flex-direction: column; gap: 6px; }
+}
+@media (max-width: 620px) {
+  .wrap { padding: 8px 16px 0; }
+}

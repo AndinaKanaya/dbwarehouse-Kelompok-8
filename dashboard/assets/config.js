@@ -4,5 +4,5 @@ window.APP = {
   judul: 'Produksi Adventure Works',
   api: 'api/api.php',
   // Alamat OLAP view di Tomcat 9
-  olap: 'http://localhost:8080/olap-produksi/'
+  olap: 'http://localhost:8080/olap-produk/'
 };

@@ -1,0 +1,16 @@
+# Kredensial dan hasil generate lokal
+koneksi.json
+WEB-INF/nav.jspf
+WEB-INF/queries/*.jsp
+WEB-INF/queries/.dibuat-buat_query.txt
+
+# File bawaan hasil ekstrak mondrian.war
+WEB-INF/classes/
+WEB-INF/lib/
+WEB-INF/jpivot/
+WEB-INF/wcf/
+WEB-INF/datasources.xml
+WEB-INF/mondrian.properties
+WEB-INF/mdx*
+WEB-INF/web.xml.asli
+WEB-INF/queries/FoodMart.xml
