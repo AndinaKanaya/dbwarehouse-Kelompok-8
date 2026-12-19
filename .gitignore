@@ -1,2 +1,5 @@
+dashboard/api/test.php
+dashboard/index.php.bak
 # Konfigurasi database lokal
 dashboard/api/config.php
+olap-view/koneksi.json
