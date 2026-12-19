@@ -4,8 +4,8 @@
   <DataSource>
     <DataSourceName>Kelompok8</DataSourceName>
     <DataSourceDescription>Data Warehouse Kelompok 8</DataSourceDescription>
-    <URL>jdbc:postgresql://localhost:5433/dw_kelompok_8</URL>
-    <DataSourceInfo>Provider=mondrian;Jdbc=jdbc:postgresql://localhost:5433/dw_kelompok_8;JdbcDrivers=org.postgresql.Driver;JdbcUser=olap_ro;JdbcPassword=passolap;</DataSourceInfo>
+    <URL>jdbc:postgresql://localhost:5432/dw_kelompok_8</URL>
+    <DataSourceInfo>Provider=mondrian;Jdbc=jdbc:postgresql://localhost:5432/dw_kelompok_8;JdbcDrivers=org.postgresql.Driver;JdbcUser=olap_ro;JdbcPassword=ISI_KATA_SANDI_LOKAL;</DataSourceInfo>
     <ProviderName>Mondrian</ProviderName>
     <ProviderType>MDP</ProviderType>
     <AuthenticationMode>Unrestricted</AuthenticationMode>
